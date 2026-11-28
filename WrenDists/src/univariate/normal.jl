@@ -38,8 +38,7 @@ function _iid_logdensityof(dist::Normal, x::AbstractArray)
     _, _, σ = promote(zero(eltype(x)), μ, dist.σ)
     inv_σ = inv(float(σ))
     z2 = if within_compile()
-        # This looks more inefficient, but see
-        # https://github.com/JuliaBayes/Wren.jl/pull/369
+        # See https://github.com/JuliaBayes/Wren.jl/pull/369
         _sum_or_zero(abs2, x .- μ, zero(inv_σ)) * abs2(inv_σ)
     else
         # Outside of Reactant this is better as we avoid allocating `x .- μ`
