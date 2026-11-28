@@ -1,0 +1,10 @@
+ubuntu@129-213-145-38:~/Julia-Virginia/Wren.jl/bench/full-mnist$ NTFY_TOPIC=julia_wren_gpu_runs_complete ./run_and_notify.sh gpu.jl f32.txt
+Reactant device: CUDA:0 NVIDIA A100-SXM4-40GB
+Float type: Float32
+Julia threads: 30
+Chairmarks sampling time per measurement: 2.0 s
+
+variant                                       lp    allocs       lp+grad    allocs
+──────────────────────────────────────────────────────────────────────────────────
+5. Wren (@batch) [Reactant]              0.54 ms        21       0.99 ms        28
+6. Wren (@addloglikelihood) [Reactant]       0.57 ms        21       1.00 ms        28
