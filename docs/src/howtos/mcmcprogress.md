@@ -1,6 +1,7 @@
 # [Displaying MCMC progress](@id mcmc-progress)
 
 Despite our best efforts to make Wren as fast as possible, sampling will still take long enough for you to experience the progress bars from [MCMCProgress.jl](https://juliabayes.org/MCMCProgress.jl/stable/).
+Since Wren re-exports the relevant parts of MCMCProgress, you will not have to import anything to use the features explained below.
 
 The goal of this short guide is to walk you through the different ways you can configure how sampling progress is displayed.
 
@@ -12,8 +13,6 @@ You can see `TermBackend` in action at the bottom of the MCMCProgress docs' [HMC
 
 MCMCProgress.jl offers two more backend options: `ProgressLoggingBackend` and `PlainTextBackend`.
 In short, the former is a more robust alternative to `TermBackend`, while the latter is a minimal, text-based progress display.
-
-If you want to change the different default backend for all samplers in the current Julia session, pass a backend to `MCMCProgress.set_backend!`.
 
 ## Disabling progress display
 
