@@ -6,7 +6,7 @@ The goal of this short guide is to walk you through the different ways you can c
 
 ## Default progress display
 
-By default, sampling from this model with `nuts` will use MCMCProgress' `TermBackend`.
+By default, sampling from this model with `nuts` and `prior` will use MCMCProgress' `TermBackend`.
 Built on [Term.jl](https://fedeclaudi.github.io/Term.jl/stable/), it is the most visually featureful of the available backends, but also the backend that's least tested across different platforms.
 You can see `TermBackend` in action at the bottom of the MCMCProgress docs' [HMC example page](https://juliabayes.org/MCMCProgress.jl/stable/hmc/).
 
