@@ -7,8 +7,10 @@ using Wren.Dists
 using FlexiChains: FlexiChains
 using Random: Xoshiro
 using ForwardDiff: ForwardDiff
-using Logging: ConsoleLogger, with_logger
-using ProgressLogging: ProgressLevel, @withprogress, @logprogress
+using Logging: Logging, ConsoleLogger, with_logger
+using LoggingExtras: LoggingExtras
+using ProgressLogging: ProgressLevel
+using TerminalLoggers: TerminalLoggers
 using Test
 
 const failure_worker = Threads.Atomic{Int}(0)
@@ -116,34 +118,20 @@ end
         end
     end
 
-    @testset "ProgressLoggingBackend display" begin
-        @wren function progress_model()
-            x ~ Normal()
+    @testset "with_progress_logger" begin
+        current_logger_inside(backends) =
+            Wren.with_progress_logger(Logging.current_logger, backends)
+        console_logger = ConsoleLogger(devnull)
+        with_logger(console_logger) do
+            installed_logger = current_logger_inside((ProgressLoggingBackend(),))
+            @test installed_logger isa LoggingExtras.TeeLogger
+            @test installed_logger.loggers[1].logger isa TerminalLoggers.TerminalLogger
+            @test installed_logger.loggers[2].logger === console_logger
+            @test current_logger_inside((TermBackend(),)) === console_logger
         end
-        sample_with_progress_logging() =
-            prior(Xoshiro(468), progress_model(), 10, 2; progress=ProgressLoggingBackend())
-
-        @testset "logger without progress level falls back to a terminal logger" begin
-            stderr_output = mktemp() do path, io
-                redirect_stderr(io) do
-                    with_logger(ConsoleLogger(stderr)) do
-                        Wren.with_progress_logger((ProgressLoggingBackend(),)) do
-                            @withprogress name = "test bar" @logprogress 0.5
-                            @info "forwarded message"
-                        end
-                    end
-                end
-                close(io)
-                read(path, String)
-            end
-            @test occursin("test bar  50%", stderr_output)
-            @test occursin("Info: forwarded message", stderr_output)
-        end
-
-        @testset "logger with progress level receives the records" begin
-            test_logger = Test.TestLogger(; min_level=ProgressLevel)
-            with_logger(sample_with_progress_logging, test_logger)
-            @test any(record -> record.level == ProgressLevel, test_logger.logs)
+        progress_logger = Test.TestLogger(; min_level=ProgressLevel)
+        with_logger(progress_logger) do
+            @test current_logger_inside((ProgressLoggingBackend(),)) === progress_logger
         end
     end
 

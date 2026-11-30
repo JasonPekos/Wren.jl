@@ -25,13 +25,11 @@ function with_progress(f, backends::Tuple, label::AbstractString, nchains::Integ
     end
 end
 
-# ProgressLogging records are only displayed by a logger that handles them. If the current
-# logger drops them (e.g. the default `ConsoleLogger` in a terminal), route them to a
-# `TerminalLogger` and pass all other records to the current logger.
+# We need to set a logger explicitly so that ProgressLogging displays the bars
 function with_progress_logger(f, backends::Tuple)
     any(backend -> backend isa ProgressLoggingBackend, backends) || return f()
     current_logger = Logging.current_logger()
-    handles_progress(current_logger) && return f()
+    Logging.min_enabled_level(logger) <= ProgressLogging.ProgressLevel && return f()
     progress_records = LoggingExtras.EarlyFilteredLogger(
         is_progress_record,
         TerminalLoggers.TerminalLogger(),
@@ -40,5 +38,4 @@ function with_progress_logger(f, backends::Tuple)
     return Logging.with_logger(f, LoggingExtras.TeeLogger(progress_records, other_records))
 end
 
-handles_progress(logger) = Logging.min_enabled_level(logger) ≤ ProgressLogging.ProgressLevel
 is_progress_record(log) = log.level == ProgressLogging.ProgressLevel
