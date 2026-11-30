@@ -28,14 +28,14 @@ end
 # We need to set a logger explicitly so that ProgressLogging displays the bars
 function with_progress_logger(f, backends::Tuple)
     any(backend -> backend isa ProgressLoggingBackend, backends) || return f()
-    current_logger = Logging.current_logger()
-    Logging.min_enabled_level(logger) <= ProgressLogging.ProgressLevel && return f()
-    progress_records = LoggingExtras.EarlyFilteredLogger(
-        is_progress_record,
-        TerminalLoggers.TerminalLogger(),
-    )
-    other_records = LoggingExtras.EarlyFilteredLogger(!is_progress_record, current_logger)
+    if Logging.min_enabled_level(Logging.current_logger()) <= ProgressLogging.ProgressLevel
+        return f()
+    end
+    progress_records =
+        LoggingExtras.EarlyFilteredLogger(is_progress_rec, TerminalLoggers.TerminalLogger())
+    other_records =
+        LoggingExtras.EarlyFilteredLogger(!is_progress_rec, Logging.current_logger())
     return Logging.with_logger(f, LoggingExtras.TeeLogger(progress_records, other_records))
 end
 
-is_progress_record(log) = log.level == ProgressLogging.ProgressLevel
+is_progress_rec(log) = log.level == ProgressLogging.ProgressLevel
