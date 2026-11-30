@@ -7,6 +7,8 @@ using Wren.Dists
 using FlexiChains: FlexiChains
 using Random: Xoshiro
 using ForwardDiff: ForwardDiff
+using Logging: ConsoleLogger, with_logger
+using ProgressLogging: ProgressLevel, @withprogress, @logprogress
 using Test
 
 const failure_worker = Threads.Atomic{Int}(0)
@@ -111,6 +113,37 @@ end
             x = chn1[@vn(x)]
             @test size(x) == (niters, nchains)
             @test x[:, 1] != x[:, 2]
+        end
+    end
+
+    @testset "ProgressLoggingBackend display" begin
+        @wren function progress_model()
+            x ~ Normal()
+        end
+        sample_with_progress_logging() =
+            prior(Xoshiro(468), progress_model(), 10, 2; progress=ProgressLoggingBackend())
+
+        @testset "logger without progress level falls back to a terminal logger" begin
+            stderr_output = mktemp() do path, io
+                redirect_stderr(io) do
+                    with_logger(ConsoleLogger(stderr)) do
+                        Wren.with_progress_logger((ProgressLoggingBackend(),)) do
+                            @withprogress name = "test bar" @logprogress 0.5
+                            @info "forwarded message"
+                        end
+                    end
+                end
+                close(io)
+                read(path, String)
+            end
+            @test occursin("test bar  50%", stderr_output)
+            @test occursin("Info: forwarded message", stderr_output)
+        end
+
+        @testset "logger with progress level receives the records" begin
+            test_logger = Test.TestLogger(; min_level=ProgressLevel)
+            with_logger(sample_with_progress_logging, test_logger)
+            @test any(record -> record.level == ProgressLevel, test_logger.logs)
         end
     end
 
