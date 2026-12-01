@@ -29,11 +29,31 @@ test_dist(
 )
 
 test_dist(
+    "Poisson{Int}",
+    WrenDists.Poisson{Int}(7.0),
+    Distributions.Poisson(7.0);
+    plaice_zero_allocs=(from_vec, from_unconstrained_vec),
+    other_ad_testcases=(let f(x) = logdensityof(WrenDists.Poisson{Int}(x[1]), 7)
+        ADTestCase(f, [7.0], (), ())
+    end,),
+)
+
+test_dist(
     "PoissonLog",
     WrenDists.PoissonLog(log(7.0)),
     Distributions.Poisson(7.0);
     plaice_zero_allocs=(from_vec, from_unconstrained_vec),
     other_ad_testcases=(let f(x) = logdensityof(WrenDists.PoissonLog(x[1]), 7)
+        ADTestCase(f, [log(7.0)], (), ())
+    end,),
+)
+
+test_dist(
+    "PoissonLog{Int}",
+    WrenDists.PoissonLog{Int}(log(7.0)),
+    Distributions.Poisson(7.0);
+    plaice_zero_allocs=(from_vec, from_unconstrained_vec),
+    other_ad_testcases=(let f(x) = logdensityof(WrenDists.PoissonLog{Int}(x[1]), 7)
         ADTestCase(f, [log(7.0)], (), ())
     end,),
 )
@@ -72,10 +92,16 @@ test_dist(
 
 @testset "Poisson sampling beyond maxintfloat" begin
     # Counts this large cannot step by one in their float type, which used to hang `rand`.
-    for λ in (1.0f8, 1.0f12, 1.0e17)
-        d = WrenDists.Poisson(λ)
+    for λ in (1.0f8, 1.0f12, 1.0e17),
+        d in (
+            WrenDists.Poisson(λ),
+            WrenDists.Poisson{Int}(λ),
+            WrenDists.PoissonLog(log(λ)),
+            WrenDists.PoissonLog{Int}(log(λ)),
+        )
+
         xs = [rand(Xoshiro(i), d) for i in 1:1_000]
-        @test eltype(xs) == typeof(λ)
+        @test eltype(xs) == eltype(d)
         @test all(x -> isinteger(x) && x >= 0, xs)
         @test isapprox(mean(xs), λ; rtol=1e-3)
     end

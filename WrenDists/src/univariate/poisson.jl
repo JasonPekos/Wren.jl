@@ -1,18 +1,35 @@
 """
+    Poisson{R}(λ)
+    Poisson{R}()
     Poisson(λ)
     Poisson()
 
 Poisson distribution with rate `λ` (default 1.0).
 
+The type parameter `R` is the type that `rand()` will return; by default it is equal to
+`typeof(λ)`. Note that this can be surprising as `λ` is often a float, but one may expect
+`rand` to return integers as the Poisson distribution is discrete! To force `rand` to return
+an integer, one can use `Poisson{Int}(λ)`.
+
+The reason why WrenDists defaults to using a float as the return type is that it allows us
+to signal a failure when the rate parameter is invalid (e.g. `λ < 0` or `λ = NaN`) by
+returning `NaN`. (We could throw an error, but this often leads to performance issues on
+GPUs.) With an integer return type, there is no `NaN` value, so we instead return an
+arbitrary invalid value (currently `$INVALID_INT_VALUE`) to signal a failure. **If you are
+using an integer return type, you should be aware of this behaviour.**
+
 **Customised batched implementations**: Yes
 """
-struct Poisson{L<:Number} <: DiscreteUnivariateDist
+struct Poisson{R<:Number,L<:Number} <: DiscreteUnivariateDist
     λ::L
 end
 
+Poisson{R}(λ::Number) where {R} = Poisson{R,typeof(λ)}(λ)
+Poisson(λ::Number) = Poisson{typeof(λ),typeof(λ)}(λ)
+Poisson{R}() where {R} = Poisson{R}(1.0)
 Poisson() = Poisson(1.0)
 
-Base.eltype(::Type{Poisson{L}}) where {L} = float(L)
+Base.eltype(::Type{<:Poisson{R}}) where {R} = R
 
 checkparams(d::Poisson) = isfinite(d.λ) & (d.λ >= zero(d.λ))
 
@@ -81,6 +98,11 @@ end
 @inline _prevcount(k::AbstractFloat) = min(k - one(k), prevfloat(k))
 
 # CDF inversion avoids the `exp(-λ)` underflow in product-of-uniforms sampling.
+@inline function Base.rand(rng::AbstractRNG, d::Poisson{R}) where {R<:Integer}
+    T = noisetype(d)
+    k = _poisson_quantile(T, d, rand(rng, T))
+    return select(isnan(k), () -> R(INVALID_INT_VALUE), () -> unsafe_trunc(R, k))
+end
 @inline function Base.rand(rng::AbstractRNG, d::Poisson)
     T = noisetype(d)
     return _poisson_quantile(T, d, rand(rng, T))
@@ -88,21 +110,25 @@ end
 
 # --- Batched Poisson ---
 
-struct BatchedPoisson{L<:AbstractArray} <: DiscreteBatchedUnivariate
+struct BatchedPoisson{R<:Number,L<:AbstractArray} <: DiscreteBatchedUnivariate
     λ::L
 end
+BatchedPoisson{R}(λ::AbstractArray) where {R} = BatchedPoisson{R,typeof(λ)}(λ)
+BatchedPoisson(λ::AbstractArray) = BatchedPoisson{eltype(λ),typeof(λ)}(λ)
+
 Base.size(d::BatchedPoisson) = size(d.λ)
-Base.rand(rng::AbstractRNG, d::BatchedPoisson) = rand.(Ref(rng), Poisson.(d.λ))
-function DensityInterface.logdensityof(d::BatchedPoisson, x)
+Base.rand(rng::AbstractRNG, d::BatchedPoisson{R}) where {R} =
+    rand.(Ref(rng), Poisson{R}.(d.λ))
+function DensityInterface.logdensityof(d::BatchedPoisson{R}, x) where {R}
     # Benchmarks @ https://github.com/JuliaBayes/Wren.jl/issues/104
     λ = d.λ
     return if within_compile()
-        sum(((λi, xi) -> logdensityof(Poisson(λi), xi)).(λ, x))
+        sum(((λi, xi) -> logdensityof(Poisson{R}(λi), xi)).(λ, x))
     else
         T = float(promote_type(eltype(x), eltype(λ)))
         s = zero(T)
         for i in eachindex(x, λ)
-            s += logdensityof(Poisson(λ[i]), x[i])
+            s += logdensityof(Poisson{R}(λ[i]), x[i])
         end
         s
     end
