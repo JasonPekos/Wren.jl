@@ -664,35 +664,11 @@ function replace_loop_idx_with_iters(
     end
 end
 
-vectorise_batch_stmt(
-    lnn::LineNumberNode,
-    idx,
-    iters,
-    size,
-    ax,
-    cond,
-    ls,
-    ps,
-    ctx,
-    force,
-    scale,
-) = lnn
-function vectorise_batch_stmt(::IID, idx, iters, size, ax, cond, ls, ps, ctx, force, scale)
+vectorise_batch_stmt(lnn::LineNumberNode, args...) = lnn
+function vectorise_batch_stmt(::IID, args...)
     return error("@iid is not supported inside @batch")
 end
-function vectorise_batch_stmt(
-    ::TrackedQuantity,
-    idx,
-    iters,
-    size,
-    ax,
-    cond,
-    ls,
-    ps,
-    ctx,
-    force,
-    scale,
-)
+function vectorise_batch_stmt(::TrackedQuantity, args...)
     return error("@track is not supported inside @batch")
 end
 
