@@ -66,7 +66,7 @@ Dists.PoissonLog(η=0.0) = Dists.PoissonLog{float(typeof(η))}(η)
 # Near a large count k, subtracting log(k!) from k*η-exp(η) loses the
 # entire log mass. Anchor at the mode using MeasureBase's Poisson density.
 _poisson_mode_value(k) = (log(k), MB.logdensityof(MB.asmeasure(Dist.Poisson(k; check_args=false)), k))
-const _small_poisson_modes = ntuple(512) do i
+const _small_poisson_modes = map(1:512) do i
     k = BigFloat(i)
     logk = log(k)
     return Float64(logk), Float64(k * (logk - 1) - loggamma(k + 1))
