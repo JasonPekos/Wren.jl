@@ -179,11 +179,12 @@ end
 ```
 
 In `@batch size=full_size for i in indices ... end`, `full_size` must be finite and positive.
-The batch must be nonempty and weights each prior and likelihood contribution by `full_size / length(indices)`.
-This weights the original-space density, so coordinate Jacobians apply once.
+The batch must be nonempty. Each prior and likelihood contribution in the batch receives weight
+`full_size / length(indices)`.
+Coordinate Jacobians apply once to the weighted density on the retained variables.
 Other accumulators retain their usual behavior.
 Subsampling local latent variables does not guarantee an unbiased estimate of the full unconstrained log joint.
-Sample a nonempty observation batch uniformly when estimating a full log likelihood.
+For a fixed set of model parameters, a uniformly sampled observation batch estimates the full log likelihood.
 
 It's worth pointing out here that `@batch` is not 'magical': it works only with a restricted set of syntax and is not guaranteed to be faster than a naive for-loop.
 It is often worth [benchmarking your model](@ref benchmarking) if you want to optimise performance.
@@ -215,8 +216,8 @@ However, the name of a tracked quantity must be a single symbol, so names like `
     To create a snapshot of `my_array` at the time it is initialised, you need to copy explicitly: `@track snapshot = deepcopy(my_array)`.
 
 By default, all tracked quantities are calculated and returned during model evaluation or MCMC sampling.
-You can, however, skip the statements marked with `@track`—for example because they're expensive and not needed at this time—by passing `track=NoQuantities()` to `simulate`, `prior` or `nuts`.
-If you want to keep specific tracked quantities, use `SomeQuantities((:x,))` instead.
+You can, however, skip the statements marked with `@track`—for example because they're expensive and not needed at this time—by passing `track=false` to `simulate`, `tracked_quantities`, `prior` or `nuts`.
+If you want to keep specific tracked quantities, pass their names instead, e.g. `track=:x` or `track=(:x, :y)`.
 
 !!! note "Side effects may be skipped"
 

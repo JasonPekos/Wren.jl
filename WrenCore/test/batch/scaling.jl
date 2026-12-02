@@ -5,7 +5,7 @@ using WrenCore, WrenDists
 
 @wren function observations(mu, y, full_size)
     offset ~ Normal(zero(eltype(y)))
-    @batch size=full_size for i in eachindex(y)
+    @batch size=full_size force=true for i in eachindex(y)
         mu[i] ~ Normal(offset)
         @observe y[i] ~ Normal(mu[i])
     end
