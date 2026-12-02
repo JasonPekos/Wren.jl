@@ -26,4 +26,19 @@ MeasureBase.logdensityof(MeasureBase.asmeasure(d), 1.0)
 Changing the sampling method can change the draws produced by a fixed seed.
 Keep the original project and manifest to reproduce earlier chains.
 
+### Testing this branch
+
+From a checkout of `measurebase-distributions`, start Julia with `julia --project=Wren`
+and run `using Pkg; Pkg.instantiate()`.
+
+To try the same wrappers in an existing Wren application before HeterogeneousComputing
+0.3 is registered, run these commands in the application's Julia project.
+
+```julia
+using Pkg
+Pkg.add(url="https://github.com/oschulz/HeterogeneousComputing.jl",
+        rev="a6095166801f916cd227a45428f5e52b84729905")
+Pkg.develop(path="/path/to/Wren.jl/WrenDists")
+```
+
 See https://juliabayes.org/Wren.jl/dev/tutorials/distributions/#wrendists for more information.
