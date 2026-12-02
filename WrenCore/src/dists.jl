@@ -4,6 +4,7 @@ using DensityInterface: logdensityof
 export logdensityof
 
 function _unit_gamma_quantile end
+function _student_logcdf end
 
 """
     Normal(μ, σ)

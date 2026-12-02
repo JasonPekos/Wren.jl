@@ -15,7 +15,7 @@ Dists.HalfCauchy(μ, σ) = _positive_part(Dists.Cauchy(μ, σ), zero(μ))
 Dists.HalfNormal() = MB.half(Dists.Normal())
 Dists.HalfCauchy() = MB.half(Dists.Cauchy())
 Dists.HalfTDist(ν) = MB.half(Dists.TDist(ν))
-Dists.HalfTDist(ν, μ, σ=one(μ)) = _positive_part(Dists.TDist(ν, μ, σ), zero(μ))
+Dists.HalfTDist(ν, μ, σ=one(μ)) = _half_student(ν, μ, σ)
 
 # Wren represents count-valued latent variables in the model's floating precision.
 struct CountDraw{T,M} <: MB.AbstractMeasure

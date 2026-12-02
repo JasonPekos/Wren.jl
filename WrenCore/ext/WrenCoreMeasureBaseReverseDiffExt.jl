@@ -11,4 +11,14 @@ function Dists._unit_gamma_quantile(α::ReverseDiff.TrackedReal, p::Real)
     return ReverseDiff.@forward(Dists._unit_gamma_quantile)(α, p)
 end
 
+# Recompute the Student tail when a tape crosses its centre or changes shape.
+for (N, X) in (
+    (ReverseDiff.TrackedReal, ReverseDiff.TrackedReal),
+    (ReverseDiff.TrackedReal, Real),
+    (Real, ReverseDiff.TrackedReal),
+)
+    @eval Dists._student_logcdf(ν::$N, t::$X, _) =
+        ReverseDiff.@forward(Dists._student_logcdf)(ν, t)
+end
+
 end # module

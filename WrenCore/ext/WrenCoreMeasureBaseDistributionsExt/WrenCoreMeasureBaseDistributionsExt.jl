@@ -59,6 +59,7 @@ end
 include("families.jl")
 include("batches.jl")
 include("sampling.jl")
+include("half_student.jl")
 include("parameter_scores.jl")
 
 end # module

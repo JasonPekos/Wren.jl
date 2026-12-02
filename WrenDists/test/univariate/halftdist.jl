@@ -34,6 +34,23 @@ end
     @test logdensityof(d, 1.0f0) ≈ logdensityof(WrenDists.HalfTDist(4.0, -1.0, 2.0), 1.0)
 end
 
+@testset "HalfTDist parameter scores across the centre" begin
+    score(p) = logdensityof(WrenDists.HalfTDist(p...), 1.0)
+    tape = ReverseDiff.compile(ReverseDiff.GradientTape(score, [4.0, 0.0, 1.3]))
+    for p in ([2.0, -2.0, 2.0], [3.5, 1.0, 0.7])
+        g = zero(p)
+        ReverseDiff.gradient!(g, tape, p)
+        @test g ≈ ForwardDiff.gradient(score, p)
+        ν, μ, σ = p
+        reference(n) = logpdf(truncated(μ + σ * Distributions.TDist(n); lower=0), 1.0)
+        h = 1e-4
+        @test g[1] ≈ (reference(ν+h) - reference(ν-h)) / (2h) rtol = 1e-6
+    end
+    if RUN_REACTANT
+        FamilyTests.test_halft_parameters_reactant()
+    end
+end
+
 @testset "HalfTDist sampling" begin
     us = (0.01, 0.1, 0.3, 0.5, 0.9, 0.99)
     for (ν, μ, σ) in (
@@ -57,5 +74,12 @@ end
         if RUN_REACTANT
             test_halft_quantile_reactant(d, us)
         end
+    end
+    for (ν, μ, σ) in ((50.0f0, -30.0f0, 0.5f0), (200.0, -1000.0, 0.7))
+        d = WrenDists.HalfTDist(ν, μ, σ)
+        p = oftype(ν, 0.5)
+        x = MeasureBase.invcsmf(d, p)
+        @test isfinite(x)
+        @test MeasureBase.csmf(d, x) ≈ p rtol = 3sqrt(eps(p))
     end
 end
