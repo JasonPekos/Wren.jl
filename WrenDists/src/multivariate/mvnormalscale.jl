@@ -106,6 +106,10 @@ end
 MB.asmeasure(d::MvNormalScale) =
     MB.pushfwd(Base.Fix1(unwhiten, d), MB.StdNormal()^length(d.μ); varsize=size(d))
 
+# Draw the base measure directly to avoid building the pushforward for every draw.
+Base.rand(rng::AbstractRNG, d::MvNormalScale) =
+    unwhiten(d, rand(rng, rngtype(d), MB.StdNormal()^length(d.μ)))
+
 function DensityInterface.logdensityof(d::MvNormalScale, x::AbstractVector{<:Number})
     size(x) == size(d) ||
         throw(DimensionMismatch("expected size $(size(d)), got $(size(x))"))
