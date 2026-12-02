@@ -80,6 +80,8 @@ const StudentMeasure = Union{
     MB.AsMeasure{<:Dist.TDist},
     MB.AsMeasure{<:Dist.AffineDistribution{<:Any,<:Any,<:Dist.TDist}},
 }
+MB.batched_logdensityof_impl(m::SampleMeasure{T,<:StudentMeasure}, xs) where {T} =
+    Base.broadcasted(x -> MB.logdensityof_impl(m, x), xs)
 WrenCore.iid(m::SampleMeasure{T,<:StudentMeasure}, ::Tuple{}) where {T} = m
 function WrenCore.iid(m::SampleMeasure{T,<:StudentMeasure}, dims::Dims) where {T}
     return _with_sample_type(MB.powermeasure(m, dims), T)

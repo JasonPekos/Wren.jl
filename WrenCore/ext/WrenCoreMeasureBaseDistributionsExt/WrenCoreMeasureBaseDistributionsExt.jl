@@ -26,8 +26,13 @@ Plaice.has_constant_vec_bijector(
 
 # Distributions reports some constant support endpoints as Float64. The
 # endpoints 0 and 1 are exact at every supported sampling precision.
-const PositiveDistribution = Union{Distributions.LogNormal,Distributions.Gamma,
-    Distributions.InverseGamma,Distributions.Exponential,Distributions.Weibull}
+const PositiveDistribution = Union{
+    Distributions.LogNormal,
+    Distributions.Gamma,
+    Distributions.InverseGamma,
+    Distributions.Exponential,
+    Distributions.Weibull,
+}
 const PositiveMeasure = MeasureBase.AsMeasure{<:PositiveDistribution}
 const BetaMeasure = MeasureBase.AsMeasure{<:Distributions.Beta}
 Plaice.scalar_to_scalar_bijector(::PositiveMeasure) = Plaice.Log(0, 1)
@@ -39,7 +44,9 @@ Plaice.from_unconstrained_vec(m::Union{PositiveMeasure,BetaMeasure}) =
 
 function WrenCore._dealias(m::MeasureBase.AsMeasure{<:Distributions.Dirichlet})
     α = only(Distributions.params(Distributions.Distribution(m)))
-    return MeasureBase.asmeasure(Distributions.Dirichlet(WrenCore._dealias(α); check_args=false))
+    return MeasureBase.asmeasure(
+        Distributions.Dirichlet(WrenCore._dealias(α); check_args=false),
+    )
 end
 
 function Plaice.scalar_to_scalar_bijector(m::MeasureBase.Half{<:DistributionMeasure})
@@ -52,5 +59,6 @@ end
 include("families.jl")
 include("batches.jl")
 include("sampling.jl")
+include("parameter_scores.jl")
 
 end # module

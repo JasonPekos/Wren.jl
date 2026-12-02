@@ -12,8 +12,10 @@ import WrenCore
 
 @testset "WrenDists" begin
     @testset "constructor identity" begin
-        @test all(n -> getproperty(WrenDists, n) === getproperty(WrenCore.Dists, n),
-                  filter(!=(:Dists), names(WrenCore.Dists)))
+        @test all(
+            n -> getproperty(WrenDists, n) === getproperty(WrenCore.Dists, n),
+            filter(!=(:Dists), names(WrenCore.Dists)),
+        )
         @test WrenDists.Normal() isa MB.AbstractMeasure
         @test logdensityof === WrenCore.logdensityof
     end
@@ -40,6 +42,7 @@ include("family_tests.jl")
 @testset "Family regressions" begin
     include("precision.jl")
     include("sampling.jl")
+    RUN_REACTANT && include("traced_parameters.jl")
 
     # Continuous unconstrained
     include("univariate/normal.jl")

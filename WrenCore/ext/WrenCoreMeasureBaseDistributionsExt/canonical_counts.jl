@@ -12,9 +12,17 @@ MB.massof(::CanonicalCount) = 1
 MB.basemeasure(::CanonicalCount) = MB.Counting()
 MB.getdof(::CanonicalCount) = 1
 Plaice.has_constant_vec_bijector(::Type{<:CanonicalCount}) = true
-for f in (:from_vec, :to_vec, :vec_length, :optic_vec, :from_unconstrained_vec,
-          :to_unconstrained_vec, :unconstrained_vec_length, :unconstrained_optic_vec,
-          :scalar_to_scalar_bijector)
+for f in (
+    :from_vec,
+    :to_vec,
+    :vec_length,
+    :optic_vec,
+    :from_unconstrained_vec,
+    :to_unconstrained_vec,
+    :unconstrained_vec_length,
+    :unconstrained_optic_vec,
+    :scalar_to_scalar_bijector,
+)
     @eval Plaice.$f(::CanonicalCount) = Plaice.$f(Dist.Bernoulli())
 end
 @inline MB.logdensity_def(d::CanonicalCount, x) = MB.logdensityof_impl(d, x)
@@ -66,7 +74,8 @@ Dists.PoissonLog(η=0.0) = Dists.PoissonLog{float(typeof(η))}(η)
 
 # Near a large count k, subtracting log(k!) from k*η-exp(η) loses the
 # entire log mass. Anchor at the mode using MeasureBase's Poisson density.
-_poisson_mode_value(k) = (log(k), MB.logdensityof(MB.asmeasure(Dist.Poisson(k; check_args=false)), k))
+_poisson_mode_value(k) =
+    (log(k), MB.logdensityof(MB.asmeasure(Dist.Poisson(k; check_args=false)), k))
 const _small_poisson_modes = map(1:512) do i
     k = BigFloat(i)
     logk = log(k)

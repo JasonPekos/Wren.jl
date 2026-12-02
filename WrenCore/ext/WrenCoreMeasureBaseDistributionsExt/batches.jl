@@ -33,7 +33,10 @@ function _category_logmass(p, x)
     selected = categories .== reshape(x, 1, :)
     return sum(log, sum(ifelse.(selected, p, zero(eltype(p))); dims=1))
 end
-function MB.logdensityof_impl(m::ParameterBatch{F}, x::Union{StridedArray,BitArray}) where {F}
+function MB.logdensityof_impl(
+    m::ParameterBatch{F},
+    x::Union{StridedArray,BitArray},
+) where {F}
     size(x) == size(m) || throw(DimensionMismatch("batch and observation sizes differ"))
     all(_host_column, m.parameters) || return _broadcast_score(Val(F), x, m.parameters...)
     T = float(promote_type(eltype(x), map(p -> eltype(eltype(p)), m.parameters)...))
@@ -63,16 +66,20 @@ end
 @inline _batch_score(::typeof(Dists.Exponential), x, θ) =
     MB.logdensityof(MB.StdExponential(), x / θ) - log(θ)
 @inline function _batch_score(::typeof(Dists.Bernoulli), x, p)
-    lp = ifelse(isone(x), log(p), log1p(-p))
+    success = isone(x)
+    a = log(ifelse(success, p, one(p)))
+    b = log1p(-ifelse(success, zero(p), p))
+    lp = ifelse(success, a, b)
     return ifelse(isone(x) | iszero(x), lp, oftype(lp, -Inf))
 end
 @inline function _batch_score(::typeof(Dists.Binomial), x, n, p=0.5)
     valid = (x == floor(x)) & (x >= 0) & (x <= n)
     k = float(ifelse(valid, x, zero(x)))
     m = n - k
-    lp = loggamma(n + one(k)) - loggamma(k + 1) - loggamma(m + 1) +
-         k * log(ifelse(iszero(k) & iszero(p), one(p), p)) +
-         m * log1p(-ifelse(iszero(m) & isone(p), zero(p), p))
+    lp =
+        loggamma(n + one(k)) - loggamma(k + 1) - loggamma(m + 1) +
+        k * log(ifelse(iszero(k) & iszero(p), one(p), p)) +
+        m * log1p(-ifelse(iszero(m) & isone(p), zero(p), p))
     return ifelse(valid, lp, oftype(lp, -Inf))
 end
 @inline function _batch_score(::typeof(Dists.TDist), x, ν, μ=zero(ν), σ=one(μ))
@@ -80,9 +87,16 @@ end
     h = (ν + 1) / 2
     norm = loggamma(h) - loggamma(ν / 2) - (log(ν) + log(oftype(ν / 2, π))) / 2
     scale = sqrt(ν)
-    lo, hi = min(abs(z), scale), max(abs(z), scale)
+    lo, hi = _tdist_scales(abs(z), scale)
     tail = log1p(abs2(lo / hi)) + 2 * (log(hi) - log(scale))
     return norm - log(σ) - h * tail
+end
+# Native min/max replay both sides of the comparison on a ReverseDiff tape.
+_tdist_scales(a::Real, s::Real) = (min(a, s), max(a, s))
+# Array tracers need complementary slopes at the tie.
+function _tdist_scales(a, s)
+    above = a > s
+    return ifelse(above, s, a), ifelse(above, a, s)
 end
 # The public Poisson constructors accept an optional draw type. Store a
 # concrete callable in the product so tracing the product can preserve it.
@@ -109,23 +123,53 @@ end
     return log(sum(ifelse.(eachindex(p) .== x, p, zero(eltype(p)))))
 end
 MB.logdensity_def(m::ParameterBatch, x) = MB.logdensityof_impl(m, x)
-for f in (:from_vec, :to_vec, :vec_length, :optic_vec, :from_unconstrained_vec,
-          :to_unconstrained_vec, :unconstrained_vec_length, :unconstrained_optic_vec)
-    @eval Plaice.$f(m::ParameterBatch) = Plaice.$f(MB.productmeasure(MB.marginals(m)))
+_batch_reference(f) = MB.StdNormal()
+_batch_reference(::typeof(Dists.Beta)) = MB.StdUniform()
+_batch_reference(::PositiveFamily) = MB.StdExponential()
+for f in (
+    :from_vec,
+    :to_vec,
+    :vec_length,
+    :optic_vec,
+    :from_unconstrained_vec,
+    :to_unconstrained_vec,
+    :unconstrained_vec_length,
+    :unconstrained_optic_vec,
+)
+    @eval Plaice.$f(m::ParameterBatch{F}) where {F} =
+        Plaice.$f(MB.powermeasure(_batch_reference(F), size(m)))
 end
 _column(x::WrenCore.Indexed, dims) = x.data
 _column(x::Number, dims) = Fill(x, dims)
 function _parameter_batch(f, iters, args)
     dims = size(iters)
     columns = map(x -> _column(x, dims), args)
-    all(x -> size(x) == dims, columns) || throw(DimensionMismatch("batch parameter sizes differ"))
+    all(x -> size(x) == dims, columns) ||
+        throw(DimensionMismatch("batch parameter sizes differ"))
     return ParameterBatch(f, columns, dims)
 end
 const BatchArg = Union{Number,WrenCore.Indexed}
-for f in (Dists.Normal, Dists.LogNormal, Dists.Exponential, Dists.Gamma, Dists.InverseGamma,
-          Dists.Beta, Dists.Weibull, Dists.TDist, Dists.Bernoulli, Dists.BernoulliLogit,
-          Dists.Binomial, Dists.BinomialLogit, Dists.NegativeBinomial)
-    @eval function WrenCore.batched(iters, ::Val{$f}, args::Vararg{BatchArg,N}; _kwargs...) where {N}
+for f in (
+    Dists.Normal,
+    Dists.LogNormal,
+    Dists.Exponential,
+    Dists.Gamma,
+    Dists.InverseGamma,
+    Dists.Beta,
+    Dists.Weibull,
+    Dists.TDist,
+    Dists.Bernoulli,
+    Dists.BernoulliLogit,
+    Dists.Binomial,
+    Dists.BinomialLogit,
+    Dists.NegativeBinomial,
+)
+    @eval function WrenCore.batched(
+        iters,
+        ::Val{$f},
+        args::Vararg{BatchArg,N};
+        _kwargs...,
+    ) where {N}
         return _parameter_batch($f, iters, args)
     end
 end
