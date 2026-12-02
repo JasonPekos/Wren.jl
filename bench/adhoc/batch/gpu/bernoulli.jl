@@ -1,4 +1,4 @@
-# Alternative formulations of the `BatchedBernoulli` log density, for benchmarking on a
+# Alternative formulations of a batched Bernoulli log density, for benchmarking on a
 # GPU. See common.jl for the harness. Run from the `bench` directory with
 #
 #     julia --project=. ./batch/gpu/bernoulli.jl
@@ -6,11 +6,11 @@
 # Every variant takes `(p,)` as a tuple of parameter arrays and `x` as the observation,
 # and returns the summed log density of independent `Bernoulli(p[i])`.
 # The key question is whether the data-dependent branch in the ifelse formulation
-# prevents XLA from flattening the @trace for loop the way it does for BatchedNormal.
+# prevents XLA from flattening the @trace loop as it does for the normal density.
 
 include("common.jl")
 
-# 1. The current WrenDists implementation: ifelse chain inside a @trace for loop.
+# 1. An ifelse chain inside a @trace for loop.
 function lp_loop((p,), x)
     s = zero(eltype(x))
     @trace for i in 1:length(x)
@@ -49,11 +49,8 @@ function lp_loop_mul((p,), x)
     return s
 end
 
-using WrenDists: BatchedBernoulli
-using DensityInterface: logdensityof
-
 function lp_impl((p,), x)
-    @inline logdensityof(BatchedBernoulli(p), x)
+    @inline logdensityof(batched_measure(Dists.Bernoulli, p), x)
 end
 
 const VARIANTS = [

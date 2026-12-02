@@ -1,6 +1,6 @@
 module Issue132
 
-using WrenCore, WrenDists, Enzyme, Test
+using WrenCore, WrenCore.Dists, Enzyme, Test
 
 @testset "#132 Enzyme failure with deepcopied Int" begin
     @wren function inner(n)

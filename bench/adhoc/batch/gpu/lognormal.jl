@@ -1,4 +1,4 @@
-# Alternative formulations of the `BatchedLogNormal` log density, for benchmarking on a
+# Alternative formulations of a batched LogNormal log density, for benchmarking on a
 # GPU. See common.jl for the harness. Run from the `bench` directory with
 #
 #     julia --project=. ./batch/gpu/lognormal.jl
@@ -8,11 +8,9 @@
 
 include("common.jl")
 
-using WrenDists: WrenDists
+_lognorm(x) = length(x) * eltype(x)(log(2π)) / 2
 
-_lognorm(x) = length(x) * eltype(x)(WrenDists.log2π) / 2
-
-# 1. Scalar-accumulator loop (current WrenDists implementation).
+# 1. Scalar-accumulator loop.
 function lp_loop((mu, sigma), x)
     s = zero(eltype(x))
     @trace for i in 1:length(x)
@@ -36,11 +34,8 @@ function lp_split((mu, sigma), x)
     return -sum(abs2, z) / 2 - sum(log, sigma) - sum(lx) - _lognorm(x)
 end
 
-using WrenDists: BatchedLogNormal
-using DensityInterface: logdensityof
-
 function lp_impl((mu, sigma), x)
-    @inline logdensityof(BatchedLogNormal(mu, sigma), x)
+    @inline logdensityof(batched_measure(Dists.LogNormal, mu, sigma), x)
 end
 
 const VARIANTS = [

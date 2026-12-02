@@ -1,5 +1,6 @@
 using WrenDists
-using WrenDists: logdensityof, test_dist, ADTestCase
+using WrenDists: logdensityof
+using .FamilyTests: test_dist, ADTestCase
 import DifferentiationInterface as DI
 using Distributions
 using ForwardDiff
@@ -25,13 +26,6 @@ Random.rand(rng::LogisticUniform{T}, ::Type{T}) where {T} = rng.value
     end
 end
 
-const RUN_REACTANT = !Sys.iswindows()
-
-if RUN_REACTANT
-    using Pkg
-    Pkg.add("Reactant")
-    using Reactant
-end
 
 test_dist(
     "Logistic",

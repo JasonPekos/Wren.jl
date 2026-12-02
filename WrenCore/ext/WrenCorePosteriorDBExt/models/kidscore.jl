@@ -11,7 +11,7 @@ module Kidscore
 using PosteriorDB
 using Statistics: mean, std
 using WrenCore: @wren
-using WrenDists: WrenDists as WD
+using WrenCore: Dists as WD
 
 load_data(name) = PosteriorDB.load(
     PosteriorDB.dataset(PosteriorDB.posterior(PosteriorDB.database(), name)),

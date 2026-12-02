@@ -125,7 +125,7 @@ println()
 using WrenCore: benchmark_model, posteriordb_model, AutoEnzyme, AutoMooncake, Reverse
 # Loaded so that WrenCore can build the PosteriorDB models.
 using PosteriorDB: PosteriorDB
-using WrenDists: WrenDists
+import MeasureBase, Distributions
 # Loaded so that WrenCore can use them as AD backends.
 using Enzyme: Enzyme
 using Mooncake: Mooncake

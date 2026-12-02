@@ -1,5 +1,6 @@
 using WrenDists
-using WrenDists: logdensityof, test_dist, ADTestCase
+using WrenDists: logdensityof
+using .FamilyTests: test_dist, ADTestCase
 import DifferentiationInterface as DI
 using Distributions
 using ForwardDiff
@@ -10,13 +11,6 @@ using Plaice
 using Test
 using LinearAlgebra
 
-const RUN_REACTANT = !Sys.iswindows()
-
-if RUN_REACTANT
-    using Pkg
-    Pkg.add("Reactant")
-    using Reactant
-end
 
 μ = [1.0, 2.0]
 L = [1.0 0.0; 0.5 1.0]

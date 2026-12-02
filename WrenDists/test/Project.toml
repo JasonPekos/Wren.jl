@@ -2,31 +2,40 @@
 DifferentiationInterface = "a0c0ee7d-e4b9-4e03-894e-1c5f64a51d63"
 Distributions = "31c24e10-a181-5473-b8eb-7969acd0382f"
 Enzyme = "7da242da-08ed-463a-9acd-ee780be4f1d9"
-EnzymeTestUtils = "12d8515a-0907-448a-8884-5fe00fdf1c5a"
 FillArrays = "1a297f60-69ca-5386-bcde-b61e274b549b"
 ForwardDiff = "f6369f11-7733-5829-9624-2563aa707210"
+HeterogeneousComputing = "2182be2a-124f-4a91-8389-f06db5907a21"
 LinearAlgebra = "37e2e46d-f89d-539d-b4ee-838fcccc9c8e"
+MeasureBase = "fa1605e6-acd5-459c-a1e6-7e635759db14"
 Mooncake = "da2b9cff-9c12-43a0-ae48-6db2b0edb7d6"
-Pkg = "44cfe95a-1eb2-52ea-b672-e2afdf69b78f"
 Plaice = "55802ec2-189d-45e6-a786-b4d97e4775f1"
 Random = "9a3f8284-a2c9-5f02-9a11-845980a1fd5c"
 Reactant = "3c362404-f566-11ee-1572-e11a4b42c853"
 ReverseDiff = "37e2e3b7-166d-5795-8a7a-e32c996b4267"
+SpecialFunctions = "276daf66-3868-5448-9aa4-cd146d93841b"
 Test = "8dfed614-e22c-5e08-85e1-65c5234f0b40"
+WrenCore = "008b59e7-bbda-4991-901b-b08f5cfc584d"
 WrenDists = "2ad4af40-d7c9-42b2-92b0-e09d37d1e75a"
+
+[sources]
+HeterogeneousComputing = {rev = "a6095166801f916cd227a45428f5e52b84729905", url = "https://github.com/oschulz/HeterogeneousComputing.jl"}
+MeasureBase = {rev = "8a8cf90a440e1b45c3f3bfce794ce7d1b5adb9d7", url = "https://github.com/JuliaMath/MeasureBase.jl"}
+WrenCore = {path = "../../WrenCore"}
+WrenDists = {path = ".."}
 
 [compat]
 DifferentiationInterface = "0.7"
 Distributions = "0.25"
 Enzyme = "0.13"
-EnzymeTestUtils = "0.2"
 FillArrays = "1"
 ForwardDiff = "1"
 LinearAlgebra = "1"
+MeasureBase = "0.15"
 Mooncake = "0.5"
-Pkg = "1"
 Plaice = "0.1.6"
 Random = "1"
 Reactant = "0.2"
 ReverseDiff = "1"
+SpecialFunctions = "2"
 Test = "1"
+WrenCore = "0.2.6"

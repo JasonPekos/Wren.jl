@@ -1,6 +1,7 @@
 module WrenCoreTests
 
 using Test
+import Distributions, MeasureBase
 
 @testset verbose=true "WrenCore.jl" begin
     include("expr.jl")
@@ -21,6 +22,7 @@ using Test
     include("batch/two_parameter.jl")
     include("batch/typestability.jl")
     include("ext/flexichains.jl")
+    include("ext/measurebase.jl")
     include("aliasing.jl")
     include("submodel.jl")
     include("tq.jl")

@@ -1,4 +1,4 @@
-# Alternative formulations of the `BatchedBinomial` log density, for benchmarking on a GPU.
+# Alternative formulations of a batched Binomial log density, for benchmarking on a GPU.
 # See common.jl for the harness. Run from the `bench` directory with
 #
 #     julia --project=. ./batch/gpu/binomial.jl
@@ -18,7 +18,7 @@ function logbinom(n::T, k::T) where {T}
     return loggamma(nc + one(T)) - loggamma(kc + one(T)) - loggamma(mc + one(T))
 end
 
-# 1. Scalar-accumulator loop using xlogy (current WrenDists implementation).
+# 1. Scalar-accumulator loop using xlogy.
 function lp_loop_xlogy((n, p), x)
     s = zero(eltype(x))
     @trace for i in 1:length(x)
@@ -52,11 +52,8 @@ function lp_broadcast_mul((n, p), x)
     return sum(@. logbinom(n, x) + x * log(p) + (n - x) * log1p(-p))
 end
 
-using WrenDists: BatchedBinomial
-using DensityInterface: logdensityof
-
 function lp_impl((n, p), x)
-    @inline logdensityof(BatchedBinomial(n, p), x)
+    @inline logdensityof(batched_measure(Dists.Binomial, n, p), x)
 end
 
 const VARIANTS = [

@@ -1,10 +1,21 @@
 # WrenDists
 
-WrenDists provides a small collection of Reactant- and vectorisation-friendly probability distributions.
+WrenDists provides the distribution names used by existing Wren models.
+`using WrenDists` loads the same constructors exposed by `Wren.Dists`, together
+with their MeasureBase and Distributions implementations.
 
-The distributions defined in WrenDists are intended to be used only with Wren, and thus have a very limited API, essentially consisting of:
+```julia
+using Random: Xoshiro
+using WrenDists
 
-  - `Base.rand([rng, ]dist)`
-  - `DensityInterface.logdensityof(dist, x)`
+d = Normal(0.0f0, 2.0f0)
+x = rand(Xoshiro(12), d)
+logdensityof(d, x)
+```
 
-See https://juliabayes.org/Wren.jl/dev/tutorials/distributions/#wrendists for more information.
+`rand([rng,] d)` samples a proper distribution in its parameter precision.
+`Flat{T}()` and `PositiveFlat{T}()` retain Wren's initialization laws for
+improper priors. They draw `u` uniformly from `(-2, 2)` and return `u` or
+`exp(u)`, respectively.
+
+The supported family names and parameterizations are listed in the [Wren distribution documentation](https://juliabayes.org/Wren.jl/dev/tutorials/distributions/).

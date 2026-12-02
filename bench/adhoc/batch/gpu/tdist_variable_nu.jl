@@ -12,7 +12,9 @@
 
 include("common.jl")
 
-using WrenDists: loggamma, logπ
+using SpecialFunctions: loggamma
+
+const logπ = log(π)
 
 function _tlognorm_sum(ν::AbstractArray)
     T = float(eltype(ν))
@@ -58,8 +60,14 @@ function lp_split(params, x)
     return -sum(log, σ) - sum(@. half * log(one_T + z^2 / ν)) + _tlognorm_sum(ν)
 end
 
-const VARIANTS =
-    ["loop" => ScalarIndexed(lp_loop), "broadcast" => lp_broadcast, "split" => lp_split]
+lp_impl(params, x) = logdensityof(batched_measure(Dists.TDist, params...), x)
+
+const VARIANTS = [
+    "loop" => ScalarIndexed(lp_loop),
+    "broadcast" => lp_broadcast,
+    "split" => lp_split,
+    "impl" => lp_impl,
+]
 
 function make_inputs(rng, T, N)
     ν = T(3) .+ rand(rng, T, N)

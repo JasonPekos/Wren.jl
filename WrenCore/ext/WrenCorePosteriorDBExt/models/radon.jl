@@ -5,7 +5,7 @@ module Radon
 
 using PosteriorDB
 using WrenCore: @wren
-using WrenDists: WrenDists as WD
+using WrenCore: Dists as WD
 
 # All radon_mn and radon_all posteriors share one of these two datasets, so any posterior
 # name that uses the right dataset will do here.

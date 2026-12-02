@@ -1,6 +1,43 @@
+module WrenDistsTests
+
+using WrenDists
+using LinearAlgebra: Diagonal, I
+using Random: AbstractRNG, Xoshiro
 using Test
+import Distributions as D
+import ForwardDiff
+import MeasureBase as MB
+import Plaice
+import WrenCore
 
 @testset "WrenDists" begin
+    @testset "constructor identity" begin
+        @test all(n -> getproperty(WrenDists, n) === getproperty(WrenCore.Dists, n),
+                  filter(!=(:Dists), names(WrenCore.Dists)))
+        @test WrenDists.Normal() isa MB.AbstractMeasure
+        @test logdensityof === WrenCore.logdensityof
+    end
+    include("families.jl")
+    include("family_sampling.jl")
+    include("regressions.jl")
+end
+
+end # module
+
+module WrenFamilyTests
+
+using Test
+import WrenCore
+import MeasureBase
+import SpecialFunctions
+
+const RUN_REACTANT = !Sys.iswindows()
+if RUN_REACTANT
+    using Reactant
+end
+include("family_tests.jl")
+
+@testset "Family regressions" begin
     include("precision.jl")
     include("sampling.jl")
 
@@ -43,3 +80,5 @@ using Test
 
     include("independent.jl")
 end
+
+end # module

@@ -32,6 +32,8 @@ using Random: Xoshiro
 using Reactant: Reactant, @trace
 using Statistics: median
 
+include("../batched_measure.jl")
+
 const NS =
     parse.(Int, split(get(ENV, "WREN_BENCH_NS", "100,1000,10000,100000,1000000"), ","))
 const ELTYPE = Dict("Float64" => Float64, "Float32" => Float32)[get(
@@ -42,7 +44,7 @@ const ELTYPE = Dict("Float64" => Float64, "Float32" => Float32)[get(
 # Sums over up to 1e6 elements in Float32 differ noticeably between reduction orders.
 const RTOL = max(1e-6, 1000 * eps(ELTYPE))
 
-const SECONDS = 5.0
+const SECONDS = parse(Float64, get(ENV, "WREN_BENCH_SECONDS", "5.0"))
 
 _on_gpu() = any(d -> Reactant.XLA.device_kind(d) != "cpu", Reactant.devices())
 const BACKENDS =

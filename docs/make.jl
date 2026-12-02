@@ -3,7 +3,7 @@ ENV["DATADEPS_ALWAYS_ACCEPT"] = "true"
 
 using Wren
 using WrenCore
-using WrenDists
+using Wren.Dists
 using Documenter
 using DocumenterCodeBlocks
 using DocumenterInterLinks
@@ -38,7 +38,7 @@ makedocs(;
     modules=[
         Wren,
         WrenCore,
-        WrenDists,
+        Wren.Dists,
         Base.get_extension(Wren, :WrenPathfinderExt),
         Base.get_extension(WrenCore, :WrenCoreFlexiChainsExt),
         Base.get_extension(WrenCore, :WrenCorePosteriorDBExt),

@@ -16,7 +16,6 @@ using Reactant
 using ReverseDiff
 using Statistics: median
 using WrenCore
-using WrenDists: WrenDists as WD
 
 # using Differ
 # include("differ_rules.jl")

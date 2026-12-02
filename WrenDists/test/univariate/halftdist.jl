@@ -1,5 +1,6 @@
 using WrenDists
-using WrenDists: logdensityof, test_dist, ADTestCase
+using WrenDists: logdensityof
+using .FamilyTests: test_dist, ADTestCase
 import DifferentiationInterface as DI
 using Distributions
 using ForwardDiff
@@ -9,15 +10,8 @@ using Enzyme
 using Plaice
 using Test
 using Random: Xoshiro
-using WrenDists: test_halft_quantile_reactant
+using .FamilyTests: test_halft_quantile_reactant
 
-const RUN_REACTANT = !Sys.iswindows()
-
-if RUN_REACTANT
-    using Pkg
-    Pkg.add("Reactant")
-    using Reactant
-end
 
 for (ν, μ, σ) in ((3.0, 0.0, 2.0), (3.5, -1.5, 0.7), (40.0, 1.0, 2.0))
     test_dist(
@@ -51,7 +45,7 @@ end
     )
         d = WrenDists.HalfTDist(ν, μ, σ)
         mass = ccdf(Distributions.TDist(ν), -μ / σ)
-        xs = [WrenDists._halft_upper_quantile(d, u) for u in us]
+        xs = [MeasureBase.invcsmf(d, u) for u in us]
         for (u, x) in zip(us, xs)
             @test x >= 0
             @test ccdf(Distributions.TDist(ν), (x - μ) / σ) / mass ≈ u rtol = 1e-8
@@ -59,7 +53,7 @@ end
         @test issorted(xs; rev=true)
         # The whole mass lies above the draw at `u = 1`, which rounding can place
         # either side of zero.
-        @test 0 <= WrenDists._halft_upper_quantile(d, 1.0) <= 1e-12 * σ
+        @test 0 <= MeasureBase.invcsmf(d, 1.0) <= 1e-12 * σ
         if RUN_REACTANT
             test_halft_quantile_reactant(d, us)
         end

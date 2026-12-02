@@ -1,5 +1,6 @@
 using WrenDists
-using WrenDists: logdensityof, test_dist, ADTestCase
+using WrenDists: logdensityof
+using .FamilyTests: test_dist, ADTestCase
 import DifferentiationInterface as DI
 using Distributions
 using ForwardDiff
@@ -9,16 +10,9 @@ using Enzyme
 using Plaice
 using Test
 
-const RUN_REACTANT = !Sys.iswindows()
-
-if RUN_REACTANT
-    using Pkg
-    Pkg.add("Reactant")
-    using Reactant
-end
 
 for T in (Float32, Float64),
-    d in (WrenDists.Beta(T(2), T(3)), WrenDists.BatchedBeta([T(2)], [T(3)]))
+    d in (WrenDists.Beta(T(2), T(3)), FamilyTests.BatchedBeta([T(2)], [T(3)]))
 
     x = T(0.25)
     bijector = Plaice.to_unconstrained_vec(d)
@@ -57,13 +51,13 @@ test_dist(
 
 test_dist(
     "BatchedBeta",
-    WrenDists.BatchedBeta([1.0, 1.5, 2.5], [0.5, 0.7, 0.9]),
+    FamilyTests.BatchedBeta([1.0, 1.5, 2.5], [0.5, 0.7, 0.9]),
     Distributions.product_distribution(
         Distributions.Beta.([1.0, 1.5, 2.5], [0.5, 0.7, 0.9]),
     );
     other_ad_testcases=(
         let
-            f(x) = logdensityof(WrenDists.BatchedBeta(x[1:3], x[4:6]), [0.5, 0.7, 0.9])
+            f(x) = logdensityof(FamilyTests.BatchedBeta(x[1:3], x[4:6]), [0.5, 0.7, 0.9])
             ADTestCase(f, [1.0, 1.5, 2.5, 0.5, 0.7, 0.9], (), ())
         end,
     ),
@@ -71,12 +65,12 @@ test_dist(
 
 @testset "BatchedBeta gradients" begin
     # The transformed samples in test_dist do not reach these finite-density endpoints.
-    f(x) = logdensityof(WrenDists.BatchedBeta([1.0, 2.0], [2.0, 1.0]), x)
+    f(x) = logdensityof(FamilyTests.BatchedBeta([1.0, 2.0], [2.0, 1.0]), x)
     @test only(Enzyme.gradient(Reverse, f, [0.0, 1.0])) ≈ [-1.0, 1.0]
 
     @static if RUN_REACTANT
         # The zero coefficient at shape one must retain its parameter derivative.
-        g(a, b) = logdensityof(WrenDists.BatchedBeta(a, b), [0.25f0])
+        g(a, b) = logdensityof(FamilyTests.BatchedBeta(a, b), [0.25f0])
         parameter_gradient(a, b) = Enzyme.gradient(Reverse, g, a, b)
         a, b = Reactant.to_rarray.(([1.0f0], [1.0f0]))
         compiled = Reactant.@compile parameter_gradient(a, b)

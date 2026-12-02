@@ -1,4 +1,4 @@
-# Alternative formulations of the `BatchedPoisson` log density, for benchmarking on a GPU.
+# Alternative formulations of a batched Poisson log density, for benchmarking on a GPU.
 # See common.jl for the harness. Run from the `bench` directory with
 #
 #     julia --project=. ./batch/gpu/poisson.jl
@@ -13,7 +13,7 @@ include("common.jl")
 using LogExpFunctions: xlogy
 using SpecialFunctions: loggamma
 
-# 1. Scalar-accumulator loop using xlogy (current WrenDists implementation).
+# 1. Scalar-accumulator loop using xlogy.
 function lp_loop_xlogy((λ,), x)
     s = zero(eltype(x))
     @trace for i in 1:length(x)
@@ -42,11 +42,8 @@ function lp_broadcast_mul((λ,), x)
     return sum(@. x * log(λ) - λ - loggamma(x + one(x)))
 end
 
-using WrenDists: BatchedPoisson
-using DensityInterface: logdensityof
-
 function lp_impl((λ,), x)
-    @inline logdensityof(BatchedPoisson(λ), x)
+    @inline logdensityof(batched_measure(Dists.Poisson, λ), x)
 end
 
 const VARIANTS = [

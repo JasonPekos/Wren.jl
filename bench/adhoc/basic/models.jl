@@ -4,7 +4,7 @@ using DelimitedFiles
 using Distributions
 using LinearAlgebra: I, Diagonal
 using LogExpFunctions: softmax
-using WrenDists: WrenDists as WD
+using Wren: Dists as WD
 using WrenCore: WrenCore, VarNamedTuple
 using DynamicPPL: DynamicPPL, filldist, @addlogprob!
 

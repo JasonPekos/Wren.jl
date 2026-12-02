@@ -1,5 +1,6 @@
 using WrenDists
-using WrenDists: logdensityof, test_dist, ADTestCase
+using WrenDists: logdensityof
+using .FamilyTests: test_dist, ADTestCase
 import DifferentiationInterface as DI
 using Distributions
 using ForwardDiff
@@ -11,13 +12,6 @@ using Plaice
 using Random: Xoshiro
 using Test
 
-const RUN_REACTANT = !Sys.iswindows()
-
-if RUN_REACTANT
-    using Pkg
-    Pkg.add("Reactant")
-    using Reactant
-end
 
 test_dist(
     "Normal",
@@ -31,13 +25,13 @@ test_dist(
 
 test_dist(
     "iid Normal",
-    WrenDists.Independent(WrenDists.Repeated(WrenDists.Normal(1.0, 2.0), (3, 4))),
+    FamilyTests.Independent(WrenCore.iid(WrenDists.Normal(1.0, 2.0), (3, 4))),
     Distributions.product_distribution(fill(Distributions.Normal(1.0, 2.0), 3, 4));
     other_ad_testcases=(
         let
             f(x) = logdensityof(
-                WrenDists.Independent(
-                    WrenDists.Repeated(WrenDists.Normal(x[1], x[2]), (3, 4)),
+                FamilyTests.Independent(
+                    WrenCore.iid(WrenDists.Normal(x[1], x[2]), (3, 4)),
                 ),
                 ones(3, 4),
             )
@@ -48,7 +42,7 @@ test_dist(
 
 test_dist(
     "BatchedNormal",
-    WrenDists.BatchedNormal([1.0, 2.0, 3.0], [0.5, 1.5, 1.0]),
+    FamilyTests.BatchedNormal([1.0, 2.0, 3.0], [0.5, 1.5, 1.0]),
     Distributions.product_distribution([
         Distributions.Normal(1.0, 0.5),
         Distributions.Normal(2.0, 1.5),
@@ -56,7 +50,7 @@ test_dist(
     ]);
     other_ad_testcases=(
         let
-            f(x) = logdensityof(WrenDists.BatchedNormal(x[1:3], x[4:6]), [0.5, 0.5, 0.5])
+            f(x) = logdensityof(FamilyTests.BatchedNormal(x[1:3], x[4:6]), [0.5, 0.5, 0.5])
             ADTestCase(f, [1.0, 2.0, 3.0, 0.5, 1.5, 1.0], (), ())
         end,
     ),
@@ -65,18 +59,18 @@ test_dist(
 @testset "BatchedNormal sampling precision: $T" for T in (Float16, Float32, Float64)
     mu = T[1 2 3 4; 5 6 7 8]
     sigma = fill(T(0.5), size(mu))
-    d = WrenDists.BatchedNormal(mu, sigma)
+    d = FamilyTests.BatchedNormal(mu, sigma)
     x = rand(Xoshiro(8675309), d)
     noise = T.(randn(Xoshiro(8675309), size(mu)))
     @test eltype(x) === T
     @test x == noise .* sigma .+ mu
-    draw_sum(s) = sum(rand(Xoshiro(8675309), WrenDists.BatchedNormal(mu, s)))
+    draw_sum(s) = sum(rand(Xoshiro(8675309), FamilyTests.BatchedNormal(mu, s)))
     @test ReverseDiff.gradient(draw_sum, sigma) ≈ noise
 end
 
 test_dist(
     "BatchedNormal (constant sigma)",
-    WrenDists.BatchedNormal([1.0, 2.0, 3.0], Fill(1.0, 3)),
+    FamilyTests.BatchedNormal([1.0, 2.0, 3.0], Fill(1.0, 3)),
     Distributions.product_distribution([
         Distributions.Normal(1.0, 1.0),
         Distributions.Normal(2.0, 1.0),
@@ -85,7 +79,7 @@ test_dist(
     other_ad_testcases=(
         let
             f(x) = logdensityof(
-                WrenDists.BatchedNormal(x[1:3], Fill(x[4], 3)),
+                FamilyTests.BatchedNormal(x[1:3], Fill(x[4], 3)),
                 [0.5, 0.5, 0.5],
             )
             ADTestCase(f, [1.0, 2.0, 3.0, 1.0], (), ())
@@ -95,7 +89,7 @@ test_dist(
 
 test_dist(
     "BatchedNormal (constant mu)",
-    WrenDists.BatchedNormal(Fill(1.0, 3), [0.5, 1.5, 1.0]),
+    FamilyTests.BatchedNormal(Fill(1.0, 3), [0.5, 1.5, 1.0]),
     Distributions.product_distribution([
         Distributions.Normal(1.0, 0.5),
         Distributions.Normal(1.0, 1.5),
@@ -104,7 +98,7 @@ test_dist(
     other_ad_testcases=(
         let
             f(x) = logdensityof(
-                WrenDists.BatchedNormal(Fill(x[1], 3), x[2:4]),
+                FamilyTests.BatchedNormal(Fill(x[1], 3), x[2:4]),
                 [0.5, 0.5, 0.5],
             )
             ADTestCase(f, [1.0, 0.5, 1.5, 1.0], (), ())
@@ -114,7 +108,7 @@ test_dist(
 
 @testset "BatchedNormal input shape" begin
     for sigma in (ones(3), Fill(1.0, 3))
-        d = WrenDists.BatchedNormal(zeros(3), sigma)
+        d = FamilyTests.BatchedNormal(zeros(3), sigma)
         for x in (zeros(2), zeros(4), zeros(3, 1))
             @test_throws DimensionMismatch logdensityof(d, x)
         end

@@ -1,6 +1,6 @@
 module WrenEnzymeConditioningTests
 
-using Enzyme, Test, WrenCore, WrenDists
+using Enzyme, Test, WrenCore, WrenCore.Dists
 
 @wren function trial(previous, theta)
     a ~ Normal(theta + previous.a)

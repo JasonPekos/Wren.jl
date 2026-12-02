@@ -134,7 +134,7 @@ const MODEL_NAMES = sort!(collect(keys(MODELS)))
 Return a Wren model for the PosteriorDB posterior called `name`, e.g. `"arK-arK"`, using the
 data from PosteriorDB.
 
-This requires PosteriorDB.jl and WrenDists.jl to be loaded. Only some posteriors are
+This requires PosteriorDB.jl and the MeasureBase and Distributions packages to be loaded. Only some posteriors are
 available; an error is thrown for any others, which lists the available ones.
 """
 function WrenCore.posteriordb_model(name::AbstractString)

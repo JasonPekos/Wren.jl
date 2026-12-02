@@ -26,7 +26,7 @@ Here are a few motivations:
     One of the simplest examples of this is:
 
     ```@example batch
-    using WrenDists, Chairmarks, LinearAlgebra, Statistics
+    using Wren.Dists, Chairmarks, LinearAlgebra, Statistics
     
     function f_loop(y, mu, sigma)
         s = 0.0
@@ -56,7 +56,7 @@ Here are a few motivations:
     In the following example, Wren does not perform any common subexpression elimination, but the vectorised version is still faster than the loop version:
 
     ```@example batch
-    using WrenCore, WrenDists, Enzyme
+    using WrenCore, Wren.Dists, Enzyme
     
     N = 10_000
     y = rand(1:5, N);
@@ -425,7 +425,7 @@ Once you've done this, you will often find that there isn't a single implementat
 ### Reactant vs non-Reactant
 
 If you find that one implementation is better without Reactant (i.e., when run as pure Julia code, or differentiated with Enzyme), but a different implementation is better under Reactant, then you can use `ReactantCore.within_compile` to select the best implementation for each case.
-`ReactantCore` is already a hard dependency of WrenDists, so you can just use it directly:
+When your own package depends on `ReactantCore`, you can select its compiled path with `within_compile`.
 
 ```julia
 function DensityInterface.logdensityof(mybatcheddist, x)

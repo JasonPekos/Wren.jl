@@ -18,8 +18,8 @@ import DifferentiationInterface as DI
             s -> sum(
                 rand(
                     Xoshiro(8675309),
-                    WrenDists.Independent(
-                        WrenDists.Repeated(WrenDists.Normal(zero(only(s)), only(s)), (8,)),
+                    FamilyTests.Independent(
+                        WrenCore.iid(WrenDists.Normal(zero(only(s)), only(s)), (8,)),
                     ),
                 ),
             ),
@@ -28,12 +28,12 @@ import DifferentiationInterface as DI
         (
             "BatchedExponential",
             s -> sum(
-                rand(Xoshiro(8675309), WrenDists.BatchedExponential(fill(only(s), 2, 4))),
+                rand(Xoshiro(8675309), FamilyTests.BatchedExponential(fill(only(s), 2, 4))),
             ),
             sum(es),
         ),
     )
-    backends = Base.get_extension(WrenDists, :WrenDistsTestUtils).TESTED_ADTYPES
+    backends = FamilyTests.TESTED_ADTYPES
     @testset "$name / $adname" for (name, f, expected) in cases,
         (adname, backend) in backends
 
@@ -56,7 +56,7 @@ end
         ) / (2h)
     expected = [x[2] * dq, q]
     draw(p) = rand(Xoshiro(8675309), WrenDists.Gamma(p[1], p[2]))
-    backends = Base.get_extension(WrenDists, :WrenDistsTestUtils).TESTED_ADTYPES
+    backends = FamilyTests.TESTED_ADTYPES
     @testset "$name" for (name, backend) in backends
         value, gradient = DI.value_and_gradient(draw, backend, x)
         @test value ≈ x[2] * q rtol = sqrt(eps(T))
@@ -71,7 +71,7 @@ end
     h = 1e-4
     expected = (reference(3.2 + h) - reference(3.2 - h)) / (2h)
     draw(v) = rand(Xoshiro(8675309), WrenDists.TDist(only(v), zero(only(v)), one(only(v))))
-    backends = Base.get_extension(WrenDists, :WrenDistsTestUtils).TESTED_ADTYPES
+    backends = FamilyTests.TESTED_ADTYPES
     @testset "$name" for (name, backend) in backends
         @test DI.gradient(draw, backend, [3.2]) ≈ [expected] rtol = 1e-6
     end

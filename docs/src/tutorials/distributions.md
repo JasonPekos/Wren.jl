@@ -4,30 +4,12 @@ To define Wren models, you will (probably...) need to use a few probability dist
 
 ## [Built-in distributions](@id wrendists)
 
-Wren ships its own set of distributions, which is currently not very extensive, but is designed to satisfy most common use cases for probabilistic programming
-(Help with expanding this set is **very** welcome!)
-You can see a full list of the built-in distributions [on this page](@ref reference-distributions).
+Use `using Wren.Dists` to load Wren's [model constructors](@ref reference-distributions).
+Existing models can keep `using WrenDists`. The standalone package exports the same constructors as `Wren.Dists`.
+They return MeasureBase measures. For example, `Normal(μ, σ)` wraps the normal distribution from Distributions.jl.
+`@iid` builds an independent power of the measure, and `@batch` evaluates independent likelihood contributions with indexed parameters.
 
-To access these, you need to add `using Wren.Dists` to your code.
-(The reason Wren doesn't automatically re-export them is to avoid name clashes if you want to load e.g. Distributions.jl.)
-
-**In the first instance, we very much recommend trying these first.**
-Their constructors are designed to be as close as possible to the equivalent constructors in Distributions.jl.
-The reason for recommending Wren's built-in distributions is because they:
-
-  - work with Wren's `@batch` macro in a meaningful way (i.e., Wren provides vectorised equivalents of them);
-
-  - are compatible with Reactant (many Distributions.jl objects use scalar indexing and have type bounds on e.g. `<:Real`, which makes them incompatible); and
-
-  - minimise code paths that can potentially cause errors with Enzyme.
-
-!!! note "Role in ecosystem"
-
-    Wren's own distributions are not intended to be a fully-fledged replacement for e.g. Distributions.jl.
-    For example, a huge swathe of Distributions' API is simply unimplemented.
-
-    In many ways, Wren's distributions are meant to be a proof-of-concept that such a system can be used for Wren's PPL aims.
-    We would be very happy to retire the distributions defined in Wren if there was a centralised effort to develop GPU-friendly distributions that could be used across multiple PPLs, including Wren.
+`Flat()` and `PositiveFlat()` are improper priors. Wren draws their initial values from a uniform interval in unconstrained coordinates.
 
 ## Distributions.jl
 

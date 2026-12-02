@@ -4,7 +4,7 @@ module ArK
 
 using PosteriorDB
 using WrenCore: @wren
-using WrenDists: WrenDists as WD
+using WrenCore: Dists as WD
 
 const data = let
     pdb = PosteriorDB.database()

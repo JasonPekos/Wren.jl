@@ -1,4 +1,4 @@
-# Alternative formulations of the `BatchedExponential` log density, for benchmarking on a
+# Alternative formulations of a batched Exponential log density, for benchmarking on a
 # GPU. See common.jl for the harness. Run from the `bench` directory with
 #
 #     julia --project=. ./batch/gpu/exponential.jl
@@ -8,7 +8,7 @@
 
 include("common.jl")
 
-# 1. Scalar-accumulator loop (current WrenDists implementation).
+# 1. Scalar-accumulator loop.
 function lp_loop((θ,), x)
     s = zero(eltype(x))
     @trace for i in 1:length(x)
@@ -28,11 +28,8 @@ function lp_split((θ,), x)
     return -sum(x .* inv_θ) - sum(log, θ)
 end
 
-using WrenDists: BatchedExponential
-using DensityInterface: logdensityof
-
 function lp_impl((θ,), x)
-    @inline logdensityof(BatchedExponential(θ), x)
+    @inline logdensityof(batched_measure(Dists.Exponential, θ), x)
 end
 
 const VARIANTS = [

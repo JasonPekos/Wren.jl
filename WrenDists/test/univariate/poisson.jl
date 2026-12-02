@@ -1,5 +1,6 @@
 using WrenDists
-using WrenDists: logdensityof, test_dist, ADTestCase
+using WrenDists: logdensityof
+using .FamilyTests: test_dist, ADTestCase
 import DifferentiationInterface as DI
 using Distributions
 using ForwardDiff
@@ -10,13 +11,6 @@ using Plaice
 using Test
 using Random: Xoshiro
 
-const RUN_REACTANT = !Sys.iswindows()
-
-if RUN_REACTANT
-    using Pkg
-    Pkg.add("Reactant")
-    using Reactant
-end
 
 test_dist(
     "Poisson",
@@ -60,15 +54,15 @@ test_dist(
 
 test_dist(
     "BatchedPoisson",
-    WrenDists.BatchedPoisson([1.0, 3.0, 7.0]),
+    FamilyTests.BatchedPoisson([1.0, 3.0, 7.0]),
     Distributions.product_distribution(Distributions.Poisson.([1.0, 3.0, 7.0]));
     other_ad_testcases=(
         let
-            f(x) = logdensityof(WrenDists.BatchedPoisson(x), [1.0, 2.0, 8.0])
+            f(x) = logdensityof(FamilyTests.BatchedPoisson(x), [1.0, 2.0, 8.0])
             ADTestCase(f, [1.0, 3.0, 7.0], (), ())
         end,
         let
-            f(x) = logdensityof(WrenDists.BatchedPoisson(x), [0.0, 0.0])
+            f(x) = logdensityof(FamilyTests.BatchedPoisson(x), [0.0, 0.0])
             ADTestCase(f, [0.0, 1.0], (), ())
         end,
     ),
@@ -76,15 +70,15 @@ test_dist(
 
 test_dist(
     "BatchedPoissonLog",
-    WrenDists.BatchedPoissonLog(log.([1.0, 3.0, 7.0])),
+    FamilyTests.BatchedPoissonLog(log.([1.0, 3.0, 7.0])),
     Distributions.product_distribution(Distributions.Poisson.([1.0, 3.0, 7.0]));
     other_ad_testcases=(
         let
-            f(x) = logdensityof(WrenDists.BatchedPoissonLog(x), [1.0, 2.0, 8.0])
+            f(x) = logdensityof(FamilyTests.BatchedPoissonLog(x), [1.0, 2.0, 8.0])
             ADTestCase(f, log.([1.0, 3.0, 7.0]), (), ())
         end,
         let
-            f(x) = logdensityof(WrenDists.BatchedPoissonLog(x), [0.0, 0.0])
+            f(x) = logdensityof(FamilyTests.BatchedPoissonLog(x), [0.0, 0.0])
             ADTestCase(f, [-Inf, 0.0], (), ())
         end,
     ),
@@ -112,18 +106,18 @@ test_dist(
         @test rand(dist) isa elt
     end
     for (batched_dist, elt) in (
-        (WrenDists.BatchedPoisson([7.0]), Float64),
-        (WrenDists.BatchedPoisson{Int}([7.0]), Int),
-        (WrenDists.BatchedPoissonLog([log(7.0)]), Float64),
-        (WrenDists.BatchedPoissonLog{Int}([log(7.0)]), Int),
-        (WrenDists.BatchedPoisson([7]), Float64),
-        (WrenDists.BatchedPoissonLog([7]), Float64),
-        (WrenDists.BatchedPoisson([7.0f0]), Float32),
-        (WrenDists.BatchedPoissonLog([7.0f0]), Float32),
-        (WrenDists.BatchedPoisson{Int}([7.0f0]), Int),
-        (WrenDists.BatchedPoissonLog{Int}([7.0f0]), Int),
-        (WrenDists.BatchedPoisson{Float32}([7.0f0]), Float32),
-        (WrenDists.BatchedPoissonLog{Float32}([7.0f0]), Float32),
+        (FamilyTests.BatchedPoisson([7.0]), Float64),
+        (FamilyTests.BatchedPoisson{Int}([7.0]), Int),
+        (FamilyTests.BatchedPoissonLog([log(7.0)]), Float64),
+        (FamilyTests.BatchedPoissonLog{Int}([log(7.0)]), Int),
+        (FamilyTests.BatchedPoisson([7]), Float64),
+        (FamilyTests.BatchedPoissonLog([7]), Float64),
+        (FamilyTests.BatchedPoisson([7.0f0]), Float32),
+        (FamilyTests.BatchedPoissonLog([7.0f0]), Float32),
+        (FamilyTests.BatchedPoisson{Int}([7.0f0]), Int),
+        (FamilyTests.BatchedPoissonLog{Int}([7.0f0]), Int),
+        (FamilyTests.BatchedPoisson{Float32}([7.0f0]), Float32),
+        (FamilyTests.BatchedPoissonLog{Float32}([7.0f0]), Float32),
     )
         @test rand(batched_dist) isa Vector{elt}
     end
@@ -162,20 +156,20 @@ end
 
 @testset "batched Poisson support (issue #158)" begin
     for (scalar, batched, rates) in (
-        (WrenDists.Poisson, WrenDists.BatchedPoisson, [0.0, 1.0]),
-        (WrenDists.PoissonLog, WrenDists.BatchedPoissonLog, [-Inf, 0.0]),
+        (WrenDists.Poisson, FamilyTests.BatchedPoisson, [0.0, 1.0]),
+        (WrenDists.PoissonLog, FamilyTests.BatchedPoissonLog, [-Inf, 0.0]),
     )
         d = batched(rates)
         points = [[0.0, 0.0], [1.0, 0.0], [0.0, 0.5], [0.0, -2.0], [0.0, Inf]]
         for x in points
             @test logdensityof(d, x) == sum(logdensityof.(scalar.(rates), x))
         end
-        RUN_REACTANT && WrenDists.test_dist_reactant(d, points)
+        RUN_REACTANT && FamilyTests.test_dist_reactant(d, points)
     end
 end
 
 @testset "PoissonLog accuracy vs analytical BigFloat" begin
-    ref(logλ, k) = Float64(k * big(logλ) - exp(big(logλ)) - WrenDists.loggamma(big(k) + 1))
+    ref(logλ, k) = Float64(k * big(logλ) - exp(big(logλ)) - SpecialFunctions.loggamma(big(k) + 1))
     # Note: above 1e20 it starts to drift anyway. See #319.
     for k in (1, 2, 15, 16, 17, 100, 1e4, 1e10, 1e15, 1e20), logλ in log(k) .+ (-1, 0, 1)
         @test logdensityof(WrenDists.PoissonLog(logλ), k) ≈ ref(logλ, k) rtol = 1e-8

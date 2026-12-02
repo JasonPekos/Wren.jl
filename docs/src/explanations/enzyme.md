@@ -62,7 +62,7 @@ However, arrays that are allocated inside the model, such as `zeros(4)`, can als
 Now consider, for example, the following model:
 
 ```@example enzyme-rta
-using WrenDists
+using Wren.Dists
 
 @wren function f_rta(sigma, y)
     m ~ MvNormalScale(zeros(4), I)

@@ -1,7 +1,7 @@
 module Issue146
 
 using WrenCore
-using WrenDists
+using WrenCore.Dists
 using ForwardDiff
 using Random
 using Test

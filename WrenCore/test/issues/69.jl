@@ -1,7 +1,7 @@
 module Issue69
 
 using WrenCore
-using WrenDists
+using WrenCore.Dists
 using Enzyme
 using FiniteDifferences
 using Random

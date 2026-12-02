@@ -4,7 +4,7 @@ module WrenBatchTypeStabilityTests
 
 using Test
 using WrenCore
-using WrenDists
+using WrenCore.Dists
 
 @testset "batch type stability: TDist" begin
     iters = 1:3

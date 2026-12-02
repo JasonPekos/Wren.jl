@@ -10,7 +10,6 @@ end
 using Wren: Wren, VecModel, lp, lp_and_grad, benchmark_model, posteriordb_model
 # Loaded so that WrenCore can build the PosteriorDB models.
 using PosteriorDB: PosteriorDB
-using WrenDists: WrenDists
 using DynamicPPL: DynamicPPL
 using ADTypes: AutoEnzyme, AutoMooncake, AutoReactant
 using Enzyme: Reverse, set_runtime_activity
