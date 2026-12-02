@@ -42,6 +42,16 @@ To try the MeasureBase integration from a checkout, start Julia with `julia --pr
 at the repository root. Run `using Pkg; Pkg.instantiate()`, then `using Wren, Wren.Dists`.
 To test an application that imports the standalone package, use `julia --project=WrenDists` and `using WrenDists`.
 
+To try the branch in a separate application before HeterogeneousComputing 0.3 is registered, start Julia in that application's project and develop both packages from the same checkout.
+
+```julia
+using Pkg
+Pkg.add(url="https://github.com/oschulz/HeterogeneousComputing.jl",
+        rev="a6095166801f916cd227a45428f5e52b84729905")
+checkout = "/path/to/Wren.jl"
+Pkg.develop([PackageSpec(path=joinpath(checkout, p)) for p in ("Wren", "WrenDists")])
+```
+
 ## Testing
 
 Once you have made your changes, you should run the package tests.

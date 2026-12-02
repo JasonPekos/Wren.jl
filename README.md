@@ -16,6 +16,9 @@ import Pkg
 Pkg.add("Wren")
 ```
 
+To test the MeasureBase integration from this branch, start Julia 1.12 or later at the repository root with `julia --project=Wren` and run `using Pkg; Pkg.instantiate()`.
+The examples below then use MeasureBase. Existing models can keep `using WrenDists` with the compatibility package from the same checkout.
+
 ### Defining a model
 
 ```julia
