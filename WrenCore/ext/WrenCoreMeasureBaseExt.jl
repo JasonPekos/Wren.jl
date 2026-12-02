@@ -153,7 +153,8 @@ struct RepeatedVectorChart{B,S} <: Plaice.AbstractBijector
 end
 Plaice.inverse(t::RepeatedVectorChart) = RepeatedVectorChart(Plaice.inverse(t.chart), t.dims)
 _empty_result(t::RepeatedVectorChart{<:Plaice.ProductVecTransform}, x) = vec(x)
-_empty_result(t::RepeatedVectorChart{<:Plaice.ProductVecInvTransform}, y) = reshape(y, t.dims)
+# A vector view must produce the same dense array type as Plaice's nonempty inverse.
+_empty_result(t::RepeatedVectorChart{<:Plaice.ProductVecInvTransform}, y) = reshape(copy(y), t.dims)
 (t::RepeatedVectorChart)(x) = any(iszero, t.dims) ? _empty_result(t, x) : t.chart(x)
 function Plaice.with_logabsdet_jacobian(t::RepeatedVectorChart, x)
     return any(iszero, t.dims) ? (_empty_result(t, x), zero(eltype(x))) :

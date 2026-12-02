@@ -73,11 +73,10 @@ end
 
         empty_iid = iid(base, (0, 2))
         @test size(rand(Xoshiro(12), empty_iid)) == (3, 0, 2)
-        x0, jac0 = Plaice.with_logabsdet_jacobian(
-            Plaice.from_unconstrained_vec(empty_iid),
-            Float64[],
-        )
+        empty_chart = Plaice.from_unconstrained_vec(empty_iid)
+        x0, jac0 = @inferred Plaice.with_logabsdet_jacobian(empty_chart, view(z, 1:0))
         @test size(x0) == (3, 0, 2) && iszero(jac0)
+        @test_throws DimensionMismatch empty_chart(view(z, 1:1))
         @test iszero(MB.logdensityof(empty_iid, x0))
     end
 
