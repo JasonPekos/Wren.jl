@@ -141,6 +141,15 @@ for f in (
 end
 _column(x::WrenCore.Indexed, dims) = x.data
 _column(x::Number, dims) = Fill(x, dims)
+function _parameter_batch(
+    f::Union{typeof(Dists.Normal),typeof(Dists.LogNormal)},
+    iters,
+    args::Tuple{Any},
+)
+    μ = only(args)
+    σ = one(eltype(_column(μ, size(iters))))
+    return _parameter_batch(f, iters, (μ, σ))
+end
 function _parameter_batch(f, iters, args)
     dims = size(iters)
     columns = map(x -> _column(x, dims), args)
