@@ -28,17 +28,21 @@ Keep the original project and manifest to reproduce earlier chains.
 
 ### Testing this branch
 
-From a checkout of `measurebase-distributions`, start Julia with `julia --project=Wren`
-and run `using Pkg; Pkg.instantiate()`.
+On Julia 1.12 or later, start `julia --project=Wren` from a checkout of
+`measurebase-distributions` and run `using Pkg; Pkg.instantiate()`.
 
-To try the same wrappers in an existing Wren application before HeterogeneousComputing
-0.3 is registered, run these commands in the application's Julia project.
+To try the wrappers in an existing Wren application before the dependencies are
+registered, install the branch's pinned revisions in the application's Julia project.
+Julia 1.10 needs the explicit MeasureBase pin.
 
 ```julia
-using Pkg
+using Pkg, TOML
+wrendists = "/path/to/Wren.jl/WrenDists"
+mb = TOML.parsefile(joinpath(wrendists, "Project.toml"))["sources"]["MeasureBase"]
 Pkg.add(url="https://github.com/oschulz/HeterogeneousComputing.jl",
         rev="a6095166801f916cd227a45428f5e52b84729905")
-Pkg.develop(path="/path/to/Wren.jl/WrenDists")
+Pkg.add(url=mb["url"], rev=mb["rev"])
+Pkg.develop(path=wrendists)
 ```
 
 See https://juliabayes.org/Wren.jl/dev/tutorials/distributions/#wrendists for more information.
