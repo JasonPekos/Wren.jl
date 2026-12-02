@@ -25,6 +25,7 @@ const WrappedFamily = Union{
     BinomialLogit,
     PoissonLog,
     Categorical,
+    BatchedCategorical,
     Dirichlet,
     Multinomial,
 }
@@ -45,6 +46,13 @@ _family_reference(d::DiscreteUnivariateDist) =
 _family_reference(::Union{Bernoulli,BernoulliLogit}) = MB.Counting(MB.BoundedInts(0, 1))
 _family_reference(d::Union{Binomial,BinomialLogit}) = MB.Counting(MB.BoundedInts(0, d.n))
 _family_reference(d::Categorical) = MB.Counting(MB.BoundedInts(1, length(d.p)))
+function _family_reference(d::BatchedCategorical)
+    labels = MB.BoundedInts(1, size(d.P, 1))
+    # Tracing supports the product of scalar counting measures. Native AD can
+    # check the same joint domain without differentiating a sum of zero densities.
+    return within_compile() ? MB.Counting(labels)^size(d) :
+           MB.Counting(MB.setcartpower(labels, size(d)))
+end
 _family_reference(d::Dirichlet) = MB.Lebesgue(MB.StdSimplex(length(d.α)))
 _family_reference(d::Multinomial) = MB.Counting(MB.BoundedInts(0, d.n))^length(d.p)
 

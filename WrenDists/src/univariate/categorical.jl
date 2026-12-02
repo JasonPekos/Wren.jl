@@ -11,12 +11,6 @@ end
 
 Base.eltype(::Type{Categorical{V}}) where {V} = float(eltype(V))
 
-_observation_precision(p, ::Type) = p
-_observation_precision(
-    p::AbstractVector{P},
-    ::Type{X},
-) where {P<:AbstractFloat,X<:AbstractFloat} = convert(AbstractVector{promote_type(P, X)}, p)
-
 _distribution_measure(d::Categorical) =
     MB.asmeasure(Dist.Categorical(d.p; check_args=false))
 
@@ -25,10 +19,7 @@ function DensityInterface.logdensityof(d::Categorical, x::Number)
         mass = sum(ifelse.(eachindex(d.p) .== x, d.p, zero(eltype(d.p))))
         return log(masstype(d, x)(mass))
     end
-    return MB.logdensityof(
-        MB.asmeasure(Categorical(_observation_precision(d.p, typeof(x)))),
-        x,
-    )
+    return MB.logdensityof(MB.asmeasure(d), x)
 end
 
 function _draw_family(rng, ::Type{F}, d::Categorical) where {F}
@@ -58,25 +49,30 @@ struct BatchedCategorical{P<:AbstractMatrix} <: DiscreteBatchedUnivariate
     P::P
 end
 Base.size(d::BatchedCategorical) = (size(d.P, 2),)
-MB.asmeasure(d::BatchedCategorical) =
-    MB.productmeasure(map(p -> MB.asmeasure(Categorical(p)), eachcol(d.P)))
-function Base.rand(rng::AbstractRNG, d::BatchedCategorical)
+function MB.asmeasure(d::BatchedCategorical)
+    if within_compile() || EnzymeCore.within_autodiff()
+        # Keep the probability matrix in one differentiable field.
+        return _family_logmeasure(d)
+    end
+    return MB.productmeasure(map(p -> MB.asmeasure(Categorical(p)), eachcol(d.P)))
+end
+function _draw_family(rng, ::Type{F}, d::BatchedCategorical) where {F}
     if within_compile()
-        q = reshape(rand(rng, rngtype(d), MB.StdUniform()^size(d)), 1, :)
+        q = reshape(rand(rng, F, MB.StdUniform()^size(d)), 1, :)
         cuts = view(cumsum(d.P; dims=1), 1:(size(d.P, 1)-1), :)
         return vec(1 .+ sum(cuts .< q; dims=1))
     end
-    return map(p -> Int(rand(rng, Categorical(p))), eachcol(d.P))
+    return map(p -> Int(_draw_family(rng, F, Categorical(p))), eachcol(d.P))
 end
 function DensityInterface.logdensityof(d::BatchedCategorical, x)
     P = d.P
+    T = float(promote_type(eltype(P), eltype(x)))
+    length(x) == size(P, 2) || return T(-Inf)
     return if within_compile()
-        K = size(P, 1)
-        T = eltype(P)
-        H = T.(1:K) .== reshape(x, 1, :)
-        sum(log.(sum(P .* H; dims=1)))
+        selected = axes(P, 1) .== reshape(x, 1, :)
+        masses = sum(ifelse.(selected, P, zero(eltype(P))); dims=1)
+        sum(log.(T.(masses)))
     else
-        T = float(eltype(P))
         s = zero(T)
         valid = true
         for i in eachindex(x)

@@ -21,20 +21,11 @@ _distribution_measure(d::Multinomial) =
     MB.asmeasure(Dist.Multinomial(d.n, d.p; check_args=false))
 
 function DensityInterface.logdensityof(d::Multinomial, x::AbstractVector{<:Number})
-    T = float(promote_type(typeof(d.n), eltype(d.p), eltype(x)))
-    length(x) == length(d.p) || return T(-Inf)
     if within_compile()
-        counts = max.(T.(x), zero(T))
-        lp =
-            loggamma(max(T(d.n), zero(T)) + 1) - sum(loggamma.(counts .+ 1)) +
-            sum(xlogy.(counts, T.(d.p)))
-        valid = all((x .>= 0) .& (x .== floor.(x))) & (sum(x) == d.n)
-        return ifelse(valid, lp, T(-Inf))
+        # Distributions.Multinomial cannot store traced probabilities.
+        return MB._multinomial_logpdf(d.n, d.p, x)
     end
-    return MB.logdensityof(
-        MB.asmeasure(Multinomial(d.n, _observation_precision(d.p, eltype(x)))),
-        x,
-    )
+    return MB.logdensityof(MB.asmeasure(d), x)
 end
 
 function _draw_family(rng, ::Type{F}, d::Multinomial) where {F}

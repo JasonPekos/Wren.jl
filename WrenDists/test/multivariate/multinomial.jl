@@ -18,6 +18,20 @@ if RUN_REACTANT
 end
 
 @static if RUN_REACTANT
+    @testset "traced multinomial count precision" begin
+        n = 2^24
+        p1 = prevfloat(1.0f0)
+        p = [p1, 1.0f0 - p1]
+        score(p, x) = logdensityof(WrenDists.Multinomial(n, p), x)
+        rp = Reactant.to_rarray(p)
+        for T in (Int, Float32)
+            rx = Reactant.to_rarray(T[n, 0])
+            f = Reactant.@compile score(rp, rx)
+            @test Float32(f(rp, rx)) ≈ n * log(Float64(p1)) rtol=8eps(Float32)
+            @test Float32(f(rp, Reactant.to_rarray(T[n, 1]))) == -Inf
+        end
+    end
+
     @testset "traced multinomial draw" begin
         draw(p, seed) = rand(Reactant.ReactantRNG(seed), WrenDists.Multinomial(8, p))
         p = Reactant.to_rarray(Float32[0, 1, 0])
