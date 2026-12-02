@@ -38,7 +38,8 @@ test_dist(
     WrenDists.Categorical([0.2, 0.3, 0.5]),
     Distributions.Categorical([0.2, 0.3, 0.5]);
     plaice_zero_allocs=(from_vec, from_unconstrained_vec),
-    other_ad_scenarios=(let f(x) = logdensityof(WrenDists.Categorical(x), 2)
-        gradient_scenarios(f, [0.2, 0.3, 0.5])
-    end,),
+    other_ad_scenarios=gradient_scenarios(
+        x -> logdensityof(WrenDists.Categorical(x), 2),
+        [0.2, 0.3, 0.5],
+    ),
 )

@@ -22,7 +22,8 @@ test_dist(
     WrenDists.Cauchy(1.0, 2.0),
     Distributions.Cauchy(1.0, 2.0);
     plaice_zero_allocs=(from_vec, from_unconstrained_vec),
-    other_ad_scenarios=(let f(x) = logdensityof(WrenDists.Cauchy(x[1], x[2]), 1.0)
-        gradient_scenarios(f, [1.0, 2.0])
-    end,),
+    other_ad_scenarios=gradient_scenarios(
+        x -> logdensityof(WrenDists.Cauchy(x[1], x[2]), 1.0),
+        [1.0, 2.0],
+    ),
 )

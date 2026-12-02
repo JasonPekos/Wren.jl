@@ -24,7 +24,8 @@ test_dist(
     plaice_zero_allocs=(to_vec, from_vec, to_unconstrained_vec, from_unconstrained_vec),
     # https://github.com/JuliaDiff/ReverseDiff.jl/issues/289
     skipped_adtypes=["ReverseDiff", "ReverseDiffCpl"],
-    other_ad_scenarios=(let f(x) = logdensityof(WrenDists.Multinomial(10, x), [2, 3, 5])
-        gradient_scenarios(f, [0.2, 0.3, 0.5])
-    end,),
+    other_ad_scenarios=gradient_scenarios(
+        x -> logdensityof(WrenDists.Multinomial(10, x), [2, 3, 5]),
+        [0.2, 0.3, 0.5],
+    ),
 )

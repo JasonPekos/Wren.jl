@@ -22,9 +22,10 @@ test_dist(
     WrenDists.InverseGamma(2.5, 1.5),
     Distributions.InverseGamma(2.5, 1.5);
     plaice_zero_allocs=(from_vec, from_unconstrained_vec),
-    other_ad_scenarios=(let f(x) = logdensityof(WrenDists.InverseGamma(x[1], x[2]), 1.0)
-        gradient_scenarios(f, [2.5, 1.5])
-    end,),
+    other_ad_scenarios=gradient_scenarios(
+        x -> logdensityof(WrenDists.InverseGamma(x[1], x[2]), 1.0),
+        [2.5, 1.5],
+    ),
 )
 
 test_dist(
@@ -33,13 +34,8 @@ test_dist(
     Distributions.product_distribution(
         Distributions.InverseGamma.([1.0, 1.5, 2.5], [0.2, 0.5, 0.8]),
     );
-    other_ad_scenarios=(
-        let
-            f(x) = logdensityof(
-                WrenDists.BatchedInverseGamma(x[1:3], x[4:6]),
-                [0.5, 1.5, 2.5],
-            )
-            gradient_scenarios(f, [1.0, 1.5, 2.5, 0.2, 0.5, 0.8])
-        end,
+    other_ad_scenarios=gradient_scenarios(
+        x -> logdensityof(WrenDists.BatchedInverseGamma(x[1:3], x[4:6]), [0.5, 1.5, 2.5]),
+        [1.0, 1.5, 2.5, 0.2, 0.5, 0.8],
     ),
 )

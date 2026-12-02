@@ -71,9 +71,10 @@ test_dist(
     WrenDists.TDist(4.0, 1.0, 2.0),
     1.0 + 2.0 * Distributions.TDist(4.0);
     plaice_zero_allocs=(from_vec, from_unconstrained_vec),
-    other_ad_scenarios=(let f(x) = logdensityof(WrenDists.TDist(x[1], x[2], x[3]), 1.0)
-        gradient_scenarios(f, [4.0, 1.0, 2.0])
-    end,),
+    other_ad_scenarios=gradient_scenarios(
+        x -> logdensityof(WrenDists.TDist(x[1], x[2], x[3]), 1.0),
+        [4.0, 1.0, 2.0],
+    ),
 )
 
 @testset "t distribution function" begin
@@ -133,13 +134,11 @@ test_dist(
     Distributions.product_distribution(
         [1.0, 2.0, 3.0] .+ [0.5, 1.0, 2.0] .* Distributions.TDist(4.0),
     );
-    other_ad_scenarios=(
-        let
-            f(x) = logdensityof(
-                WrenDists.BatchedTDist(FillArrays.Fill(4.0, 3), x[1:3], x[4:6]),
-                [1.5, 2.5, 3.5],
-            )
-            gradient_scenarios(f, [1.0, 2.0, 3.0, 0.5, 1.0, 2.0])
-        end,
+    other_ad_scenarios=gradient_scenarios(
+        x -> logdensityof(
+            WrenDists.BatchedTDist(FillArrays.Fill(4.0, 3), x[1:3], x[4:6]),
+            [1.5, 2.5, 3.5],
+        ),
+        [1.0, 2.0, 3.0, 0.5, 1.0, 2.0],
     ),
 )

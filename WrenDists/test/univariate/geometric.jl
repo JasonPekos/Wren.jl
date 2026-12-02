@@ -22,7 +22,8 @@ test_dist(
     WrenDists.Geometric(0.3),
     Distributions.Geometric(0.3);
     plaice_zero_allocs=(from_vec, from_unconstrained_vec),
-    other_ad_scenarios=(let f(x) = logdensityof(WrenDists.Geometric(x[1]), 3)
-        gradient_scenarios(f, [0.3])
-    end,),
+    other_ad_scenarios=gradient_scenarios(
+        x -> logdensityof(WrenDists.Geometric(x[1]), 3),
+        [0.3],
+    ),
 )

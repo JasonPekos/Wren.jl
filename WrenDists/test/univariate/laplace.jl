@@ -51,7 +51,8 @@ test_dist(
     Distributions.Laplace(1.0, 2.0);
     plaice_zero_allocs=(from_vec, from_unconstrained_vec),
     # Sample point != μ to avoid abs(0) subgradient disagreement across AD backends
-    other_ad_scenarios=(let f(x) = logdensityof(WrenDists.Laplace(x[1], x[2]), 1.5)
-        gradient_scenarios(f, [1.0, 2.0])
-    end,),
+    other_ad_scenarios=gradient_scenarios(
+        x -> logdensityof(WrenDists.Laplace(x[1], x[2]), 1.5),
+        [1.0, 2.0],
+    ),
 )

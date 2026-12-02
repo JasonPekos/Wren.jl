@@ -29,17 +29,12 @@ function logp_from_uncons(y, dist)
 end
 
 function WrenDists.gradient_scenarios(f, x, contexts...)
-    ref_prep = DI.prepare_gradient(f, REF_ADTYPE, x, contexts...)
-    g_ref = DI.gradient(f, ref_prep, REF_ADTYPE, x, contexts...)
+    res1 = DI.gradient(f, REF_ADTYPE, x, contexts...)
+    # Distribution contexts need not implement zero.
+    prep_args = (; x, contexts)
     return [
-        DIT.Scenario{:gradient,place}(
-            f,
-            x,
-            contexts...;
-            res1=g_ref,
-            # Distribution contexts need not implement zero.
-            prep_args=(; x, contexts),
-        ) for place in (:in, :out)
+        DIT.Scenario{:gradient,place}(f, x, contexts...; res1, prep_args) for
+        place in (:in, :out)
     ]
 end
 
@@ -92,9 +87,7 @@ function WrenDists.test_dist(
         end
 
         @testset "logdensityof is differentiable wrt params" begin
-            for scenarios in other_ad_scenarios
-                test_ad(scenarios, skipped_adtypes)
-            end
+            isempty(other_ad_scenarios) || test_ad(other_ad_scenarios, skipped_adtypes)
         end
 
         @testset "rand obeys rng" begin

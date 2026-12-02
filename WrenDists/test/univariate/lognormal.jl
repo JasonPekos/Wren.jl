@@ -48,9 +48,10 @@ test_dist(
     WrenDists.LogNormal(0.5, 0.3),
     Distributions.LogNormal(0.5, 0.3);
     plaice_zero_allocs=(from_vec, from_unconstrained_vec),
-    other_ad_scenarios=(let f(x) = logdensityof(WrenDists.LogNormal(x[1], x[2]), 1.5)
-        gradient_scenarios(f, [0.5, 0.3])
-    end,),
+    other_ad_scenarios=gradient_scenarios(
+        x -> logdensityof(WrenDists.LogNormal(x[1], x[2]), 1.5),
+        [0.5, 0.3],
+    ),
 )
 
 test_dist(
@@ -59,12 +60,11 @@ test_dist(
     Distributions.product_distribution(
         Distributions.LogNormal.([0.1, 0.5, 1.0], [0.3, 0.7, 1.2]),
     );
-    other_ad_scenarios=(
-        let
-            f(x) =
-                logdensityof(WrenDists.BatchedLogNormal(x[1:3], x[4:6]), [1.5, 1.5, 1.5])
-            gradient_scenarios(f, [0.1, 0.5, 1.0, 0.3, 0.7, 1.2])
-        end,
+    other_ad_scenarios=vcat(
+        gradient_scenarios(
+            x -> logdensityof(WrenDists.BatchedLogNormal(x[1:3], x[4:6]), [1.5, 1.5, 1.5]),
+            [0.1, 0.5, 1.0, 0.3, 0.7, 1.2],
+        ),
         gradient_scenarios(sum_lognormal, fill(0.7, 8)),
     ),
 )
@@ -99,14 +99,12 @@ test_dist(
     "BatchedLogNormal shared scale",
     WrenDists.BatchedLogNormal([0.1, 0.5, 1.0], Fill(0.7, 3)),
     Distributions.product_distribution(Distributions.LogNormal.([0.1, 0.5, 1.0], 0.7));
-    other_ad_scenarios=(
-        let
-            f(x) = logdensityof(
-                WrenDists.BatchedLogNormal(x[1:3], Fill(x[4], 3)),
-                [1.5, 2.0, 3.0],
-            )
-            gradient_scenarios(f, [0.1, 0.5, 1.0, 0.7])
-        end,
+    other_ad_scenarios=gradient_scenarios(
+        x -> logdensityof(
+            WrenDists.BatchedLogNormal(x[1:3], Fill(x[4], 3)),
+            [1.5, 2.0, 3.0],
+        ),
+        [0.1, 0.5, 1.0, 0.7],
     ),
 )
 

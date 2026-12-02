@@ -32,19 +32,18 @@ test_dist(
     WrenDists.Exponential(3.0),
     Distributions.Exponential(3.0);
     plaice_zero_allocs=(from_vec, from_unconstrained_vec),
-    other_ad_scenarios=(let f(x) = logdensityof(WrenDists.Exponential(x[1]), 1.0)
-        gradient_scenarios(f, [3.0])
-    end,),
+    other_ad_scenarios=gradient_scenarios(
+        x -> logdensityof(WrenDists.Exponential(x[1]), 1.0),
+        [3.0],
+    ),
 )
 
 test_dist(
     "BatchedExponential",
     WrenDists.BatchedExponential([0.5, 1.0, 2.0]),
     Distributions.product_distribution(Distributions.Exponential.([0.5, 1.0, 2.0]));
-    other_ad_scenarios=(
-        let
-            f(x) = logdensityof(WrenDists.BatchedExponential(x), [0.5, 0.5, 0.5])
-            gradient_scenarios(f, [0.5, 1.0, 2.0])
-        end,
+    other_ad_scenarios=gradient_scenarios(
+        x -> logdensityof(WrenDists.BatchedExponential(x), [0.5, 0.5, 0.5]),
+        [0.5, 1.0, 2.0],
     ),
 )
