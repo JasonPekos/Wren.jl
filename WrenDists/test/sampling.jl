@@ -76,3 +76,30 @@ end
         @test DI.gradient(draw, backend, [3.2]) ≈ [expected] rtol = 1e-6
     end
 end
+
+@testset "Gamma and TDist draws reuse a ReverseDiff tape across shapes" begin
+    p = rand(Xoshiro(8675309))
+    rng = Xoshiro(8675309)
+    z, u = randn(rng), rand(rng)
+    cases = (
+        (
+            v -> rand(Xoshiro(8675309), WrenDists.Gamma(only(v), 0.7)),
+            a -> 0.7 * quantile(Distributions.Gamma(a), p),
+        ),
+        (
+            v -> rand(Xoshiro(8675309), WrenDists.TDist(only(v))),
+            a -> z / sqrt(quantile(Distributions.Gamma(a/2), u) / (a/2)),
+        ),
+    )
+    for (draw, ref) in cases,
+        ad in (DI.AutoReverseDiff(), DI.AutoReverseDiff(; compile=true))
+
+        prep = DI.prepare_gradient(draw, ad, [2.4])
+        for α in (0.65, 2.4, 5.0, 12.0)
+            h = 2e-5 * α
+            value, g = DI.value_and_gradient(draw, prep, ad, [α])
+            @test value ≈ ref(α)
+            @test only(g) ≈ (ref(α + h) - ref(α - h)) / (2h) rtol = 1e-7
+        end
+    end
+end

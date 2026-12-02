@@ -35,6 +35,10 @@ end
         @test x ≈ lo .+ (hi .- lo) .* p
         @test jac ≈ sum(log.((hi .- lo) .* p .* (1 .- p)))
         @test Plaice.to_unconstrained_vec(m)(x) ≈ z
+        @test Plaice.inverse(Plaice.to_unconstrained_vec(m)) ==
+              Plaice.from_unconstrained_vec(m)
+        @test Plaice.inverse(Plaice.from_unconstrained_vec(m)) ==
+              Plaice.to_unconstrained_vec(m)
         @test [o(x) for o in Plaice.unconstrained_optic_vec(m)] == vec(x)
         vm = VecModel(measure_model(m), AutoForwardDiff())
         lp, grad = lp_and_grad(vm, z)

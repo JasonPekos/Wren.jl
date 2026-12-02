@@ -1,18 +1,28 @@
 @testset "improper prior initializations" begin
     for (d, f) in ((Flat{Float32}(), identity), (PositiveFlat{Float32}(), exp))
-        u = 4f0 .* rand(Xoshiro(468), Float32, 3) .- 2f0
+        u = 4.0f0 .* rand(Xoshiro(468), Float32, 3) .- 2.0f0
         @test rand(Xoshiro(468), d, 3) == f.(u)
         @test rand(Xoshiro(468), WrenCore.iid(d, 3)) == f.(u)
         @test rand(d) isa Float32
-        @test logdensityof(d, 1f0) === 0f0
+        @test logdensityof(d, 1.0f0) === 0.0f0
     end
     @test logdensityof(PositiveFlat(), -0.5) == -Inf
     @test logdensityof(PositiveFlat(), 0.0) == 0.0
-    d = TruncatedFlat(-1f0, 3f0)
+    d = TruncatedFlat(-1.0f0, 3.0f0)
     @test rand(Xoshiro(468), d) isa Float32
     @test logdensityof.(Ref(d), [-2, -1, 2, 3, 4]) == [-Inf, 0, 0, 0, -Inf]
     @test logdensityof(TruncatedFlat(1.0, 1.0), 1.0) == -Inf
     @test logdensityof(TruncatedFlat(2.0, 1.0), 1.5) == -Inf
+end
+
+@testset "sampling dimensions and conditional normal tails" begin
+    @test rand(Xoshiro(12), Normal(0.0f0), Int16(3), UInt8(2)) isa Matrix{Float32}
+    for μ in (-8.0, -40.0)
+        p = rand(Xoshiro(42))
+        x = rand(Xoshiro(42), HalfNormal(μ, 1.0))
+        parent = D.Normal(μ, 1.0)
+        @test D.logccdf(parent, x) - D.logccdf(parent, 0) ≈ log1p(-p) atol=2e-12
+    end
 end
 
 @testset "pathwise sampling scores" begin

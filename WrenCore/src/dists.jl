@@ -3,6 +3,8 @@ module Dists
 using DensityInterface: logdensityof
 export logdensityof
 
+function _unit_gamma_quantile end
+
 """
     Normal(μ, σ)
     Normal(μ)

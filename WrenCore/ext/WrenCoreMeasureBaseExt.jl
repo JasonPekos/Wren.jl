@@ -124,9 +124,38 @@ struct ScalarInvLink{B,D} <: Plaice.AbstractBijector
     charts::B
     dims::D
 end
+# Store heterogeneous bounds as numeric columns. Traced arrays and device
+# arrays can broadcast these columns directly with the observation array.
+struct ScalarChartParameters{F,P}
+    parameters::P
+end
+ScalarChartParameters(f, p) = ScalarChartParameters{f,typeof(p)}(p)
+Base.:(==)(a::ScalarChartParameters{F}, b::ScalarChartParameters{F}) where {F} =
+    a.parameters == b.parameters
+_chartsequal(a, b) = a == b
+_chartsequal(a::Ref, b::Ref) = a[] == b[]
+for C in (:ScalarLink, :ScalarInvLink)
+    @eval Base.:(==)(a::$C, b::$C) = a.dims == b.dims && _chartsequal(a.charts, b.charts)
+end
 _scalar_chart(bs, dims) = ScalarLink(bs, dims)
-_scalar_chart(::Union{Ref{Plaice.TypedIdentity},AbstractArray{Plaice.TypedIdentity}}, dims) =
-    Plaice.Vec(dims)
+_scalar_chart(
+    ::Union{Ref{Plaice.TypedIdentity},AbstractArray{Plaice.TypedIdentity}},
+    dims,
+) = Plaice.Vec(dims)
+function _scalar_chart(bs::AbstractArray{<:Plaice.Log}, dims)
+    p = (map(b -> b.bound, bs), map(b -> b.sign, bs))
+    return ScalarLink(ScalarChartParameters(Plaice.Log, p), dims)
+end
+function _scalar_chart(bs::AbstractArray{<:Plaice.Untruncate}, dims)
+    p = (map(b -> b.lower, bs), map(b -> b.upper, bs))
+    return ScalarLink(ScalarChartParameters(Plaice.Untruncate, p), dims)
+end
+_opposite(::Type{Plaice.Log}) = Plaice.Exp
+_opposite(::Type{Plaice.Exp}) = Plaice.Log
+_opposite(::Type{Plaice.Untruncate}) = Plaice.Truncate
+_opposite(::Type{Plaice.Truncate}) = Plaice.Untruncate
+_invert(c::ScalarChartParameters{F}) where {F} =
+    ScalarChartParameters(_opposite(F), c.parameters)
 _invert(bs) = Plaice.inverse.(bs)
 _invert(b::Ref) = Ref(Plaice.inverse(b[]))
 Plaice.inverse(b::ScalarLink) = ScalarInvLink(_invert(b.charts), b.dims)
@@ -136,6 +165,10 @@ _ladj(b, x) = last(Plaice.with_logabsdet_jacobian(b, x))
 _ladj(::Plaice.Exp, y) = y
 _map_charts(f, b::Ref, x) = f.(b, x)
 _map_charts(f, bs::AbstractArray, x) = map((v, b) -> f(b, v), x, bs)
+function _map_charts(f, c::ScalarChartParameters{F}, x) where {F}
+    apply(v, p...) = f(F(p...), v)
+    return apply.(x, c.parameters...)
+end
 (b::ScalarLink)(x::AbstractArray) = vec(_map_charts(_apply, b.charts, x))
 (b::ScalarInvLink)(y::AbstractVector) = _map_charts(_apply, b.charts, reshape(y, b.dims))
 function Plaice.with_logabsdet_jacobian(b::ScalarLink, x::AbstractArray)
@@ -151,10 +184,12 @@ struct RepeatedVectorChart{B,S} <: Plaice.AbstractBijector
     chart::B
     dims::S
 end
-Plaice.inverse(t::RepeatedVectorChart) = RepeatedVectorChart(Plaice.inverse(t.chart), t.dims)
+Plaice.inverse(t::RepeatedVectorChart) =
+    RepeatedVectorChart(Plaice.inverse(t.chart), t.dims)
 _empty_result(t::RepeatedVectorChart{<:Plaice.ProductVecTransform}, x) = vec(x)
 # A vector view must produce the same dense array type as Plaice's nonempty inverse.
-_empty_result(t::RepeatedVectorChart{<:Plaice.ProductVecInvTransform}, y) = reshape(copy(y), t.dims)
+_empty_result(t::RepeatedVectorChart{<:Plaice.ProductVecInvTransform}, y) =
+    reshape(copy(y), t.dims)
 (t::RepeatedVectorChart)(x) = any(iszero, t.dims) ? _empty_result(t, x) : t.chart(x)
 function Plaice.with_logabsdet_jacobian(t::RepeatedVectorChart, x)
     return any(iszero, t.dims) ? (_empty_result(t, x), zero(eltype(x))) :
@@ -215,6 +250,9 @@ end
 struct ToProductVector{T,R} <: Plaice.AbstractBijector
     transforms::T
     ranges::R
+end
+for C in (:ToProductVector, :FromProductVector)
+    @eval Base.:(==)(a::$C, b::$C) = a.transforms == b.transforms && a.ranges == b.ranges
 end
 Plaice.inverse(t::FromProductVector) =
     ToProductVector(Plaice.inverse.(t.transforms), t.ranges)

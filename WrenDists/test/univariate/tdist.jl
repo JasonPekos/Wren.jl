@@ -75,12 +75,12 @@ test_dist(
     for (ν, rtol) in ((1e-2, 1e-12), (1.0, 1e-12), (3.0, 1e-12), (1e2, 1e-12), (1e4, 1e-11))
         for t in ts
             reference = logcdf(Distributions.TDist(ν), t)
-            @test MeasureBase.logsmf(WrenDists.TDist(ν), t) ≈ reference rtol =
-                rtol
+            @test MeasureBase.logsmf(WrenDists.TDist(ν), t) ≈ reference rtol = rtol
         end
     end
     for ν in (1e-2, 1.0, 3.0, 1e2, 1e4, 1e6), t in (-1e3, ts...)
-        @test MeasureBase.logsmf(WrenDists.TDist(ν), t) ≈ logccdf(Distributions.TDist(ν), -t) rtol = 1e-10
+        @test MeasureBase.logsmf(WrenDists.TDist(ν), t) ≈
+              logccdf(Distributions.TDist(ν), -t) rtol = 1e-10
     end
 end
 
@@ -103,8 +103,16 @@ end
         d = WrenDists.TDist(ν)
         for logp in logps
             t = MeasureBase.invlogsmf(d, logp)
-            @test t <= 0
-            @test MeasureBase.logsmf(d, t) ≈ logp rtol = rtol
+            if logp == -log(2)
+                @test abs(t) <= 2eps()
+            else
+                @test t < 0
+            end
+            # At large |t|, evaluating a CDF that forms 1 - t²/(ν + t²)
+            # loses the lower tail. Compute that beta argument directly.
+            q = (sqrt(ν) / hypot(sqrt(ν), t))^2
+            logtail = log(first(SpecialFunctions.beta_inc(ν/2, 0.5, q))) - log(2)
+            @test logtail ≈ logp rtol = rtol
             @test -MeasureBase.invlogcsmf(d, logp) ≈ t rtol = 1e-10
         end
     end

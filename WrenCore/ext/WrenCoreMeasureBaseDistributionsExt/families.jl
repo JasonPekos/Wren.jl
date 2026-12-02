@@ -20,7 +20,7 @@ include("location_scale.jl")
 
 # With nonzero location the positive half is a conditional law.
 _positive_part(m, z) = MB.normalize(truncate(m, MB.Interval(z, oftype(float(z), Inf))))
-Dists.HalfNormal(μ, σ) = _positive_part(Dists.Normal(μ, σ), zero(μ))
+Dists.HalfNormal(μ, σ) = _halfnormal(μ, σ)
 Dists.HalfCauchy(μ, σ) = _positive_part(Dists.Cauchy(μ, σ), zero(μ))
 Dists.HalfNormal() = MB.half(Dists.Normal())
 Dists.HalfCauchy() = MB.half(Dists.Cauchy())
