@@ -84,13 +84,21 @@ end
     tail = log1p(abs2(lo / hi)) + 2 * (log(hi) - log(scale))
     return norm - log(σ) - h * tail
 end
-@inline _batch_score(::Type{Dists.Poisson{T}}, x, λ) where {T} = _batch_score(Dists.Poisson, x, λ)
-@inline function _batch_score(::Type{Dists.Poisson}, x, λ)
-    valid = isfinite(x) & (x == floor(x)) & (x >= 0)
-    k = float(ifelse(valid, x, zero(x)))
-    lp = _poisson_lograte(log(ifelse(iszero(λ), one(λ), λ)), k)
-    lp = ifelse(iszero(λ), ifelse(iszero(k), zero(lp), oftype(lp, -Inf)), lp)
-    return ifelse(valid, lp, oftype(lp, -Inf))
+# The public Poisson constructors accept an optional draw type. Store a
+# concrete callable in the product so tracing the product can preserve it.
+struct PoissonBatchFamily{F,R} end
+function (::PoissonBatchFamily{F,R})(p) where {F,R}
+    family = getproperty(Dists, F)
+    return R === Nothing ? family(p) : family{R}(p)
+end
+@inline _batch_score(::PoissonBatchFamily{:PoissonLog}, x, η) = _poisson_logdensity(η, x)
+@inline function _batch_score(::PoissonBatchFamily{:Poisson}, x, λ)
+    valid = _poisson_support(x)
+    k = _poisson_count(λ, ifelse(valid, x, zero(x)))
+    positive = λ > 0
+    lp = _poisson_lograte(log(ifelse(positive, λ, one(λ))), k)
+    lp = ifelse(iszero(k), -λ, ifelse(positive, lp, oftype(lp, -Inf)))
+    return ifelse(valid & (λ >= 0), lp, oftype(lp, -Inf))
 end
 @inline function _batch_score(::typeof(Dists.Categorical), x::Real, p)
     valid = (x == floor(x)) & (x >= 1) & (x <= length(p))
@@ -116,15 +124,27 @@ end
 const BatchArg = Union{Number,WrenCore.Indexed}
 for f in (Dists.Normal, Dists.LogNormal, Dists.Exponential, Dists.Gamma, Dists.InverseGamma,
           Dists.Beta, Dists.Weibull, Dists.TDist, Dists.Bernoulli, Dists.BernoulliLogit,
-          Dists.Binomial, Dists.BinomialLogit, Dists.NegativeBinomial, Dists.Poisson,
-          Dists.PoissonLog)
+          Dists.Binomial, Dists.BinomialLogit, Dists.NegativeBinomial)
     @eval function WrenCore.batched(iters, ::Val{$f}, args::Vararg{BatchArg,N}; _kwargs...) where {N}
         return _parameter_batch($f, iters, args)
     end
 end
-for f in (:Poisson, :PoissonLog)
-    @eval function WrenCore.batched(iters, ::Val{Dists.$f{T}}, a::WrenCore.Indexed; _kwargs...) where {T}
-        return _parameter_batch(Dists.$f{T}, iters, (a,))
+for (f, default) in ((:Poisson, 1.0), (:PoissonLog, 0.0))
+    @eval function WrenCore.batched(
+        iters,
+        ::Val{Dists.$f},
+        a::BatchArg=$default;
+        _kwargs...,
+    )
+        return _parameter_batch(PoissonBatchFamily{$(QuoteNode(f)),Nothing}(), iters, (a,))
+    end
+    @eval function WrenCore.batched(
+        iters,
+        ::Val{Dists.$f{T}},
+        a::BatchArg=$default;
+        _kwargs...,
+    ) where {T}
+        return _parameter_batch(PoissonBatchFamily{$(QuoteNode(f)),T}(), iters, (a,))
     end
 end
 _category_columns(x::WrenCore.Indexed{1,1,<:AbstractVector{<:AbstractVector}}) = x.data

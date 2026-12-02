@@ -61,7 +61,8 @@ struct PoissonLogRate{T,L} <: CanonicalCount{T}
 end
 Dists.PoissonLog{T}(η=0.0) where {T} = PoissonLogRate{T,typeof(η)}(η)
 Dists.PoissonLog(η=0.0) = Dists.PoissonLog{float(typeof(η))}(η)
-@inline MB.insupportof(::PoissonLogRate, x) = isfinite(x) & (x >= 0) & (x == floor(x))
+@inline _poisson_support(x) = isfinite(x) & (x >= 0) & (x == floor(x))
+@inline MB.insupportof(::PoissonLogRate, x) = _poisson_support(x)
 
 # Near a large count k, subtracting log(k!) from k*η-exp(η) loses the
 # entire log mass. Anchor at the mode using MeasureBase's Poisson density.
@@ -72,6 +73,17 @@ const _small_poisson_modes = map(1:512) do i
     return Float64(logk), Float64(k * (logk - 1) - loggamma(k + 1))
 end
 _poisson_mode(k) = _poisson_mode_value(k)
+function _poisson_mode(k::BigFloat)
+    lk = log(k)
+    # The next Stirling term is smaller than a working-precision ulp here.
+    # Below this range evaluate the exact log gamma at the caller's precision.
+    if exponent(k) >= cld(precision(k), 7)
+        r = inv(k)
+        correction = r * evalpoly(r^2, (1//12, -1//360, 1//1260))
+        return lk, -(lk + log(2 * big(π))) / 2 - correction
+    end
+    return lk, k * (lk - 1) - loggamma(k + 1)
+end
 @inline function _poisson_mode(k::T) where {T<:Union{Float32,Float64}}
     if k <= length(_small_poisson_modes)
         lk, lp = _small_poisson_modes[Int(k)]
@@ -97,13 +109,18 @@ end
     lp = ifelse(k < 32, small, large)
     return ifelse(η == Inf, oftype(lp, -Inf), lp)
 end
-@inline function MB.logdensityof_impl(d::PoissonLogRate, x)
-    valid = MB.insupportof(d, x)
-    k = float(ifelse(valid, x, zero(x)))
-    η = d.η + zero(k)
-    lp = _poisson_lograte(η, k)
+_poisson_count(η, x) = float(x)
+function _poisson_count(η::Real, x::Real)
+    P = typeof(eps(float(typeof(η))))
+    return convert(float(promote_type(P, typeof(x))), x)
+end
+@inline function _poisson_logdensity(η, x)
+    valid = _poisson_support(x)
+    k = _poisson_count(η, ifelse(valid, x, zero(x)))
+    lp = _poisson_lograte(η + zero(k), k)
     return ifelse(valid, lp, oftype(lp, -Inf))
 end
+@inline MB.logdensityof_impl(d::PoissonLogRate, x) = _poisson_logdensity(d.η, x)
 function MB.rand_impl(ctx::MB.GenContext, d::PoissonLogRate{T}) where {T}
     return rand(ctx, Dists.Poisson{T}(exp(d.η)))
 end

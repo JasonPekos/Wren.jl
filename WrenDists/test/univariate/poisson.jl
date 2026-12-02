@@ -169,10 +169,42 @@ end
 end
 
 @testset "PoissonLog accuracy vs analytical BigFloat" begin
-    ref(logλ, k) = Float64(k * big(logλ) - exp(big(logλ)) - SpecialFunctions.loggamma(big(k) + 1))
+    ref(logλ, k) =
+        Float64(k * big(logλ) - exp(big(logλ)) - SpecialFunctions.loggamma(big(k) + 1))
     # Note: above 1e20 it starts to drift anyway. See #319.
     for k in (1, 2, 15, 16, 17, 100, 1e4, 1e10, 1e15, 1e20), logλ in log(k) .+ (-1, 0, 1)
         @test logdensityof(WrenDists.PoissonLog(logλ), k) ≈ ref(logλ, k) rtol = 1e-8
+    end
+end
+
+@testset "PoissonLog BigFloat rate and integer observations" begin
+    setprecision(256) do
+        for n in (63, 1_000_000, 10^12)
+            η = log(BigFloat(n)) + big"1e-12"
+            value, score = setprecision(512) do
+                p, k = BigFloat(η), BigFloat(n)
+                return k * p - exp(p) - SpecialFunctions.loggamma(k + 1), k - exp(p)
+            end
+            for x in (n, Float64(n), BigFloat(n))
+                f(t) = logdensityof(WrenDists.PoissonLog(t), x)
+                atol = 32 * n * eps(η)
+                @test f(η) ≈ value atol=atol rtol=0
+                @test ForwardDiff.derivative(f, η) ≈ score atol=atol rtol=0
+            end
+        end
+    end
+end
+
+@testset "Typed Poisson products at zero counts" begin
+    for (family, rates, expected) in (
+        (FamilyTests.BatchedPoisson{Int}, [0.0, 1.0], [-1.0, -1.0]),
+        (FamilyTests.BatchedPoissonLog{Int}, [-Inf, 0.0], [0.0, -1.0]),
+    )
+        x = zeros(2)
+        f(p) = logdensityof(family(p), x)
+        @test first(Enzyme.gradient(Reverse, f, rates)) ≈ expected
+        @test only(Enzyme.autodiff(Forward, f, Duplicated(rates, ones(2)))) ≈ sum(expected)
+        RUN_REACTANT && FamilyTests.test_dist_reactant(family(rates), [x, [1.0, 0.0]])
     end
 end
 
