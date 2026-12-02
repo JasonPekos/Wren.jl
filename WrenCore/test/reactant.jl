@@ -92,7 +92,8 @@ end
     @testset "log density and gradient with branches" begin
         initial = FromValues(VarNamedTuple(x=1.0))
         y = [0.2, 0.4]
-        branches = VecModel(branch_model(y), adtype; latent_source=initial)
+        conditioned = branch_model(zeros(length(y))) | (; y)
+        branches = VecModel(conditioned, adtype; latent_source=initial)
         native_branches =
             VecModel(branch_model(y), AutoEnzyme(; mode=Reverse); latent_source=initial)
         for x in (-0.5, 0.5)
