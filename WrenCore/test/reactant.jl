@@ -9,15 +9,12 @@ using Test
 using WrenCore
 using WrenDists
 
-@wren function reactant_model(a)
-    x ~ Normal(a, 1.0)
-end
 @wren function reactant_submodel(inner)
     x ~ inner
 end
-@wren function aliased_argument(pair)
+@wren function aliased_argument(pair, extra)
     pair[1][1] += 1
-    return pair[2][1]
+    return pair[2][1] + extra[1]
 end
 
 const offset = 0.3
@@ -73,22 +70,6 @@ end
 
 @testset "Reactant" begin
     adtype = AutoReactant(AutoEnzyme(; mode=Reverse))
-    @testset "model and submodel evaluation" begin
-        vecmodel = VecModel(reactant_model(1.0), adtype; reduce_copies=true)
-        params = vector_parameters(vecmodel)
-
-        @test lp(vecmodel, params) isa Float64
-        logdensity, grad = lp_and_grad(vecmodel, params)
-        @test logdensity isa Float64
-        @test grad isa Vector{Float64}
-
-        nested =
-            VecModel(reactant_submodel(reactant_model(1.0)), adtype; reduce_copies=true)
-        nested_logdensity, nested_grad = lp_and_grad(nested, params)
-        @test nested_logdensity ≈ logdensity
-        @test nested_grad ≈ grad
-    end
-
     @testset "log density and gradient with branches" begin
         initial = FromValues(VarNamedTuple(x=1.0))
         y = [0.2, 0.4]
@@ -96,6 +77,11 @@ end
         branches = VecModel(conditioned, adtype; latent_source=initial)
         native_branches =
             VecModel(branch_model(y), AutoEnzyme(; mode=Reverse); latent_source=initial)
+        nested = VecModel(
+            reactant_submodel(branch_model(y)),
+            adtype;
+            latent_source=FromValues(@vnt x.x := 1.0),
+        )
         for x in (-0.5, 0.5)
             mu = x > 0 ? shift(x) : 2x - 1
             expected = logdensityof(Normal(), x) + logdensityof(Normal(mu, 2.0), last(y))
@@ -104,22 +90,14 @@ end
                 expected += sum(logdensityof.(Ref(Normal(mu)), y))
                 expected_gradient += sum(y .- mu)
             end
-            value, gradient = lp_and_grad(branches, [x])
-            @test value ≈ expected
-            @test gradient ≈ [expected_gradient]
-            native_value, native_gradient = lp_and_grad(native_branches, [x])
-            @test native_value ≈ expected
-            @test native_gradient ≈ [expected_gradient]
+            @test lp(branches, [x]) ≈ expected
+            @test logjoint(simulate(branches, [x])) ≈ expected
+            for vm in (branches, native_branches, nested)
+                value, gradient = lp_and_grad(vm, [x])
+                @test value ≈ expected
+                @test gradient ≈ [expected_gradient]
+            end
         end
-        nested_branches = VecModel(
-            reactant_submodel(branch_model(y)),
-            adtype;
-            latent_source=FromValues(@vnt x.x := 1.0),
-        )
-        value, gradient = lp_and_grad(nested_branches, [0.5])
-        expected, expected_gradient = lp_and_grad(branches, [0.5])
-        @test value ≈ expected
-        @test gradient ≈ expected_gradient
 
         array_model = VecModel(
             array_branch(0.2),
@@ -132,18 +110,21 @@ end
     @testset "direct model conversion" begin
         y = [0.2, 0.4]
         model = branch_model(y)
-        converted = Reactant.to_rarray(model)
-        joint(model, x) =
-            Reactant.@allowscalar logjoint(simulate(model, VarNamedTuple(x=x[1])))
-        input = Reactant.to_rarray([0.5])
-        compiled_joint = Reactant.@compile joint(converted, input)
+        function compile_joint(model, input)
+            converted = Reactant.to_rarray(model)
+            joint(m, x) = Reactant.@allowscalar logjoint(simulate(m, VarNamedTuple(x=x[1])))
+            return converted, Reactant.@compile joint(converted, input)
+        end
+        converted, compiled_joint = compile_joint(model, Reactant.to_rarray([0.5]))
         for x in (-0.5, 0.5)
             expected = logjoint(simulate(model, VarNamedTuple(x=x)))
             @test Float64(compiled_joint(converted, Reactant.to_rarray([x]))) ≈ expected
         end
         shared = [0.0]
-        alias_model = Reactant.to_rarray(aliased_argument((shared, shared)))
-        @test Float64(return_value(simulate(alias_model))) == 1.0
+        native = aliased_argument((shared, shared), [0.0])
+        @test Float64(return_value(simulate(Reactant.to_rarray(native)))) == 1.0
+        conditioned = native | (pair=(shared, shared), extra=shared)
+        @test Float64(return_value(simulate(Reactant.to_rarray(conditioned)))) == 2.0
         @test shared == [0.0]
     end
 

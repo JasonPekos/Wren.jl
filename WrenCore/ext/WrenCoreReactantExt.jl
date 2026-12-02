@@ -3,7 +3,7 @@ module WrenCoreReactantExt
 using ADTypes: AutoEnzyme, AutoReactant
 using Enzyme: Enzyme
 using Reactant: Reactant
-using WrenCore: WrenCore, Plaice
+using WrenCore: WrenCore
 
 include("reactant_evaluation.jl")
 
@@ -40,7 +40,7 @@ function WrenCore.VecModel(
     reduce_copies::Bool=true,
 )
     vecinfo, sample = WrenCore._prepare_vecmodel_info(model, latent_source, parameter_space)
-    model = Reactant.to_rarray(model)
+    device_model = Reactant.to_rarray(model)
 
     accs = WrenCore.AccumulatorTuple(
         WrenCore.LogPriorAccumulator(),
@@ -49,10 +49,10 @@ function WrenCore.VecModel(
     )
 
     lp_func = WrenCore._VecModelLP(
-        model.evaluation_fn,
-        model.args,
-        model.conditioned,
-        model.enzyme_copy_argnames,
+        device_model.evaluation_fn,
+        device_model.args,
+        device_model.conditioned,
+        device_model.enzyme_copy_argnames,
         # TODO(penelopeysm): We'll conservatively copy the model args here just like we do
         # with Enzyme. However, I'm unsure if Enzyme-MLIR requires it.
         WrenCore.EvalContext{true}(),
@@ -64,13 +64,8 @@ function WrenCore.VecModel(
 
     reactant_sample = Reactant.to_rarray(sample)
     value_and_gradient_at = ValueAndGradientCallable(lp_func, adtype)
-    # The evaluator was just defined by Core.eval, after this caller's world age.
-    compiled_lp = Base.invokelatest(Reactant.Compiler.compile, lp_func, (reactant_sample,))
-    compiled_value_and_gradient = Base.invokelatest(
-        Reactant.Compiler.compile,
-        value_and_gradient_at,
-        (reactant_sample,),
-    )
+    compiled_lp = Reactant.@compile lp_func(reactant_sample)
+    compiled_value_and_gradient = Reactant.@compile value_and_gradient_at(reactant_sample)
     adprep = ReactantPrep(compiled_lp, compiled_value_and_gradient)
 
     return WrenCore.VecModel(

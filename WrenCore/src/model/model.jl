@@ -229,16 +229,13 @@ to overload `_needs_copy`, as the generated function only has access to the meth
     (name in S && _needs_copy(V)) ? _dealias(v) : v
 @inline _maybe_dealias(::EvalContext{false}, ::Val, ::Val, v) = v
 
-# Reactant's branch dataflow ignores gensyms. Accumulators must remain visible to @trace.
-_evaluation_fn_args() =
-    ntuple(_ -> Symbol("wren_local_", replace(string(gensym()), '#' => '_')), 7)
-
 function evaluation_fn_expr(
     argnames::Tuple{Vararg{Symbol}},
-    stmts::Vector{<:Union{AbstractWrenExpr,LineNumberNode}};
-    fn_args=_evaluation_fn_args(),
+    stmts::Vector{<:Union{AbstractWrenExpr,LineNumberNode}},
 )
     body = Expr(:block)
+    # Reactant's @trace ignores names starting with # when tracking branch outputs.
+    fn_args = ntuple(_ -> Symbol(:wren, gensym()), 7)
     (
         latent_source,
         parameter_space,
@@ -276,10 +273,7 @@ function evaluation_fn_expr(
 end
 
 function make_evaluation_fn(argnames, stmts, mod::Module)
-    return make_evaluation_fn(evaluation_fn_expr(argnames, stmts), mod)
-end
-
-function make_evaluation_fn(expr::Expr, mod::Module)
+    expr = evaluation_fn_expr(argnames, stmts)
     # Expand macros before RGF converts their closures to opaque closures.
     return RuntimeGeneratedFunctions.RuntimeGeneratedFunction(
         mod,
