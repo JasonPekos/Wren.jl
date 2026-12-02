@@ -24,7 +24,7 @@ DifferentiationInterface = "a0c0ee7d-e4b9-4e03-894e-1c5f64a51d63"
 Reactant = "3c362404-f566-11ee-1572-e11a4b42c853"
 
 [sources]
-MeasureBase = {rev = "96085a7e221a3558755e32abbe4ff77b48eaf134", url = "https://github.com/JuliaMath/MeasureBase.jl"}
+MeasureBase = {rev = "bc62112281d12d26b755cc1dd05f51f449228f29", url = "https://github.com/JuliaMath/MeasureBase.jl"}
 
 [extensions]
 WrenDistsReactantExt = "Reactant"
