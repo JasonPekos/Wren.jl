@@ -167,3 +167,6 @@ function DensityInterface.logdensityof(d::BatchedGamma, x)
     end
 end
 Plaice.scalar_to_scalar_bijector(d::BatchedGamma) = Plaice.Log(zero(noisetype(d)), 1)
+
+# Native Gamma, InverseGamma, and Dirichlet prior draws share this quantile.
+precompile(gammaquantile, (Float64, Float64))
