@@ -1,8 +1,8 @@
 using WrenDists
-using WrenDists: logdensityof
-using .FamilyTests: test_dist, ADTestCase
+using WrenDists: logdensityof, test_dist, ADTestCase
 import DifferentiationInterface as DI
 using Distributions
+import MeasureBase as MB
 using ForwardDiff
 using ReverseDiff
 using Mooncake
@@ -11,6 +11,13 @@ using Plaice
 using Test
 using Random: Xoshiro
 
+const RUN_REACTANT = !Sys.iswindows()
+
+if RUN_REACTANT
+    using Pkg
+    Pkg.add("Reactant")
+    using Reactant
+end
 
 test_dist(
     "Poisson",
@@ -54,15 +61,15 @@ test_dist(
 
 test_dist(
     "BatchedPoisson",
-    FamilyTests.BatchedPoisson([1.0, 3.0, 7.0]),
+    WrenDists.BatchedPoisson([1.0, 3.0, 7.0]),
     Distributions.product_distribution(Distributions.Poisson.([1.0, 3.0, 7.0]));
     other_ad_testcases=(
         let
-            f(x) = logdensityof(FamilyTests.BatchedPoisson(x), [1.0, 2.0, 8.0])
+            f(x) = logdensityof(WrenDists.BatchedPoisson(x), [1.0, 2.0, 8.0])
             ADTestCase(f, [1.0, 3.0, 7.0], (), ())
         end,
         let
-            f(x) = logdensityof(FamilyTests.BatchedPoisson(x), [0.0, 0.0])
+            f(x) = logdensityof(WrenDists.BatchedPoisson(x), [0.0, 0.0])
             ADTestCase(f, [0.0, 1.0], (), ())
         end,
     ),
@@ -70,15 +77,15 @@ test_dist(
 
 test_dist(
     "BatchedPoissonLog",
-    FamilyTests.BatchedPoissonLog(log.([1.0, 3.0, 7.0])),
+    WrenDists.BatchedPoissonLog(log.([1.0, 3.0, 7.0])),
     Distributions.product_distribution(Distributions.Poisson.([1.0, 3.0, 7.0]));
     other_ad_testcases=(
         let
-            f(x) = logdensityof(FamilyTests.BatchedPoissonLog(x), [1.0, 2.0, 8.0])
+            f(x) = logdensityof(WrenDists.BatchedPoissonLog(x), [1.0, 2.0, 8.0])
             ADTestCase(f, log.([1.0, 3.0, 7.0]), (), ())
         end,
         let
-            f(x) = logdensityof(FamilyTests.BatchedPoissonLog(x), [0.0, 0.0])
+            f(x) = logdensityof(WrenDists.BatchedPoissonLog(x), [0.0, 0.0])
             ADTestCase(f, [-Inf, 0.0], (), ())
         end,
     ),
@@ -106,18 +113,18 @@ test_dist(
         @test rand(dist) isa elt
     end
     for (batched_dist, elt) in (
-        (FamilyTests.BatchedPoisson([7.0]), Float64),
-        (FamilyTests.BatchedPoisson{Int}([7.0]), Int),
-        (FamilyTests.BatchedPoissonLog([log(7.0)]), Float64),
-        (FamilyTests.BatchedPoissonLog{Int}([log(7.0)]), Int),
-        (FamilyTests.BatchedPoisson([7]), Float64),
-        (FamilyTests.BatchedPoissonLog([7]), Float64),
-        (FamilyTests.BatchedPoisson([7.0f0]), Float32),
-        (FamilyTests.BatchedPoissonLog([7.0f0]), Float32),
-        (FamilyTests.BatchedPoisson{Int}([7.0f0]), Int),
-        (FamilyTests.BatchedPoissonLog{Int}([7.0f0]), Int),
-        (FamilyTests.BatchedPoisson{Float32}([7.0f0]), Float32),
-        (FamilyTests.BatchedPoissonLog{Float32}([7.0f0]), Float32),
+        (WrenDists.BatchedPoisson([7.0]), Float64),
+        (WrenDists.BatchedPoisson{Int}([7.0]), Int),
+        (WrenDists.BatchedPoissonLog([log(7.0)]), Float64),
+        (WrenDists.BatchedPoissonLog{Int}([log(7.0)]), Int),
+        (WrenDists.BatchedPoisson([7]), Float64),
+        (WrenDists.BatchedPoissonLog([7]), Float64),
+        (WrenDists.BatchedPoisson([7.0f0]), Float32),
+        (WrenDists.BatchedPoissonLog([7.0f0]), Float32),
+        (WrenDists.BatchedPoisson{Int}([7.0f0]), Int),
+        (WrenDists.BatchedPoissonLog{Int}([7.0f0]), Int),
+        (WrenDists.BatchedPoisson{Float32}([7.0f0]), Float32),
+        (WrenDists.BatchedPoissonLog{Float32}([7.0f0]), Float32),
     )
         @test rand(batched_dist) isa Vector{elt}
     end
@@ -156,55 +163,85 @@ end
 
 @testset "batched Poisson support (issue #158)" begin
     for (scalar, batched, rates) in (
-        (WrenDists.Poisson, FamilyTests.BatchedPoisson, [0.0, 1.0]),
-        (WrenDists.PoissonLog, FamilyTests.BatchedPoissonLog, [-Inf, 0.0]),
+        (WrenDists.Poisson, WrenDists.BatchedPoisson, [0.0, 1.0]),
+        (WrenDists.PoissonLog, WrenDists.BatchedPoissonLog, [-Inf, 0.0]),
     )
         d = batched(rates)
         points = [[0.0, 0.0], [1.0, 0.0], [0.0, 0.5], [0.0, -2.0], [0.0, Inf]]
         for x in points
             @test logdensityof(d, x) == sum(logdensityof.(scalar.(rates), x))
         end
-        RUN_REACTANT && FamilyTests.test_dist_reactant(d, points)
+        RUN_REACTANT && WrenDists.test_dist_reactant(d, points)
     end
 end
 
 @testset "PoissonLog accuracy vs analytical BigFloat" begin
-    ref(logλ, k) =
-        Float64(k * big(logλ) - exp(big(logλ)) - SpecialFunctions.loggamma(big(k) + 1))
+    ref(logλ, k) = Float64(k * big(logλ) - exp(big(logλ)) - WrenDists.loggamma(big(k) + 1))
     # Note: above 1e20 it starts to drift anyway. See #319.
     for k in (1, 2, 15, 16, 17, 100, 1e4, 1e10, 1e15, 1e20), logλ in log(k) .+ (-1, 0, 1)
         @test logdensityof(WrenDists.PoissonLog(logλ), k) ≈ ref(logλ, k) rtol = 1e-8
     end
 end
 
-@testset "PoissonLog BigFloat rate and integer observations" begin
+@testset "PoissonLog BigFloat rates" begin
     setprecision(256) do
-        for n in (63, 1_000_000, 10^12)
-            η = log(BigFloat(n)) + big"1e-12"
-            value, score = setprecision(512) do
-                p, k = BigFloat(η), BigFloat(n)
-                return k * p - exp(p) - SpecialFunctions.loggamma(k + 1), k - exp(p)
+        for n in (63, 1_000_000, 1_000_000_000_000)
+            η = log(BigFloat(n))
+            value, score = setprecision(608) do
+                p = BigFloat(η)
+                (n * p - exp(p) - WrenDists.loggamma(BigFloat(n) + 1), n - exp(p))
             end
             for x in (n, Float64(n), BigFloat(n))
-                f(t) = logdensityof(WrenDists.PoissonLog(t), x)
-                atol = 32 * n * eps(η)
-                @test f(η) ≈ value atol=atol rtol=0
-                @test ForwardDiff.derivative(f, η) ≈ score atol=atol rtol=0
+                f(p) = logdensityof(WrenDists.PoissonLog(p), x)
+                tol = 32n * eps(η)
+                @test f(η) ≈ value atol=tol rtol=0
+                @test ForwardDiff.derivative(f, η) ≈ score atol=tol rtol=0
             end
         end
     end
 end
 
+@testset "PoissonLog measure in the far tail" begin
+    μ(η) = MB.asmeasure(WrenDists.PoissonLog{Int}(η))
+    f(η) = MB.logdensityof(μ(η), 1)
+    @test f(-1000.0) == -1000.0
+    @test ForwardDiff.derivative(f, -1000.0) == 1
+    @test MB.massof(μ(-1000.0)) == 1
+    @test MB.logdensityof(μ(-1000.0), -1) == -Inf
+    @test rand(Xoshiro(468), Float32, μ(0.0f0)) ===
+          rand(Xoshiro(468), WrenDists.PoissonLog{Int}(0.0f0))
+    @test eltype(rand(Xoshiro(468), Float32, μ(0.0f0)^3)) === Int
+end
+
 @testset "Typed Poisson products at zero counts" begin
+    @test rand(Xoshiro(468), WrenDists.Poisson{BigInt}(4)) isa BigInt
+    @test rand(Xoshiro(468), WrenDists.Poisson{BigInt}(-1)) == WrenDists.INVALID_INT_VALUE
     for (family, rates, expected) in (
-        (FamilyTests.BatchedPoisson{Int}, [0.0, 1.0], [-1.0, -1.0]),
-        (FamilyTests.BatchedPoissonLog{Int}, [-Inf, 0.0], [0.0, -1.0]),
+        (WrenDists.BatchedPoisson{Int}, [0.0, 1.0], [-1.0, -1.0]),
+        (WrenDists.BatchedPoissonLog{Int}, [-Inf, 0.0], [0.0, -1.0]),
     )
         x = zeros(2)
         f(p) = logdensityof(family(p), x)
         @test first(Enzyme.gradient(Reverse, f, rates)) ≈ expected
         @test only(Enzyme.autodiff(Forward, f, Duplicated(rates, ones(2)))) ≈ sum(expected)
-        RUN_REACTANT && FamilyTests.test_dist_reactant(family(rates), [x, [1.0, 0.0]])
+        RUN_REACTANT && WrenDists.test_dist_reactant(family(rates), [x, [1.0, 0.0]])
+    end
+end
+
+@static if RUN_REACTANT
+    @testset "Poisson draws with a traced rate" begin
+        sample(λ, rng) =
+            (rand(rng, WrenDists.Poisson(λ)), rand(rng, WrenDists.Poisson{Int}(λ)))
+        tracked(x) = Reactant.to_rarray(x; track_numbers=true)
+        rng = Reactant.ReactantRNG(Reactant.to_rarray(UInt64[8675309, 0]))
+        compiled = Reactant.@compile sample(tracked(0.0f0), rng)
+        a, b = compiled(tracked(0.0f0), rng)
+        @test Reactant.unwrapped_eltype(a) === Float32
+        @test Reactant.unwrapped_eltype(b) === Int
+        @test Float32(a) == Int(b) == 0
+        a, b = compiled(tracked(-1.0f0), rng)
+        @test isnan(Float32(a))
+        @test Int(b) == WrenDists.INVALID_INT_VALUE
     end
 end
 

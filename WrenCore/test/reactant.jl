@@ -7,7 +7,7 @@ using Enzyme: Enzyme
 using Reactant: Reactant
 using Test
 using WrenCore
-using WrenCore.Dists
+using WrenDists
 
 @wren function reactant_model(a)
     x ~ Normal(a, 1.0)

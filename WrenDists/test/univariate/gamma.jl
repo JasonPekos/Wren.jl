@@ -1,6 +1,5 @@
 using WrenDists
-using WrenDists: logdensityof
-using .FamilyTests: test_dist, ADTestCase
+using WrenDists: logdensityof, test_dist, ADTestCase
 import DifferentiationInterface as DI
 using Distributions
 using ForwardDiff
@@ -10,11 +9,18 @@ using Enzyme
 using Plaice
 using Test
 
+const RUN_REACTANT = !Sys.iswindows()
+
+if RUN_REACTANT
+    using Pkg
+    Pkg.add("Reactant")
+    using Reactant
+end
 
 @testset "Gamma negative observations" begin
     d = WrenDists.Gamma(2.0f0, 1.0f0)
     @test logdensityof(d, -1.0f0) == -Inf
-    RUN_REACTANT && FamilyTests.test_dist_reactant(d, Float32[-1])
+    RUN_REACTANT && WrenDists.test_dist_reactant(d, Float32[-1])
 end
 
 test_dist(
@@ -47,13 +53,13 @@ test_dist(
 
 test_dist(
     "BatchedGamma",
-    FamilyTests.BatchedGamma([1.0, 1.5, 2.5], [0.2, 0.5, 0.8]),
+    WrenDists.BatchedGamma([1.0, 1.5, 2.5], [0.2, 0.5, 0.8]),
     Distributions.product_distribution(
         Distributions.Gamma.([1.0, 1.5, 2.5], [0.2, 0.5, 0.8]),
     );
     other_ad_testcases=(
         let
-            f(x) = logdensityof(FamilyTests.BatchedGamma(x[1:3], x[4:6]), [0.5, 1.5, 2.5])
+            f(x) = logdensityof(WrenDists.BatchedGamma(x[1:3], x[4:6]), [0.5, 1.5, 2.5])
             ADTestCase(f, [1.0, 1.5, 2.5, 0.2, 0.5, 0.8], (), ())
         end,
     ),

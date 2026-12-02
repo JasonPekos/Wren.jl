@@ -12,10 +12,8 @@
 
 include("common.jl")
 
+using WrenDists: loggamma, logπ
 using FillArrays: Fill, getindex_value
-using SpecialFunctions: loggamma
-
-const logπ = log(π)
 
 # --- Helper: normalising constant ---
 # For shared ν (Fill), compute once; for varying ν, compute per element.
@@ -71,14 +69,8 @@ function lp_split((ν, μ, σ)::Tuple{Fill,Any,Any}, x)
     return -sum(log, σ) - half * sum(t -> log(one_T + t^2 / ν1), z) + _tlognorm_sum(ν)
 end
 
-lp_impl(params, x) = logdensityof(batched_measure(Dists.TDist, params...), x)
-
-const VARIANTS = [
-    "loop" => ScalarIndexed(lp_loop),
-    "broadcast" => lp_broadcast,
-    "split" => lp_split,
-    "impl" => lp_impl,
-]
+const VARIANTS =
+    ["loop" => ScalarIndexed(lp_loop), "broadcast" => lp_broadcast, "split" => lp_split]
 
 function make_inputs(rng, T, N)
     ν = Fill(T(4.0), N)

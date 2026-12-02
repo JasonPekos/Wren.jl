@@ -5,7 +5,7 @@ module Earnings
 using PosteriorDB
 using Statistics: mean, std
 using WrenCore: @wren
-using WrenCore: Dists as WD
+using WrenDists: WrenDists as WD
 
 const data = let
     pdb = PosteriorDB.database()

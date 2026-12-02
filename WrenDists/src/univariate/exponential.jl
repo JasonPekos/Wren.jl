@@ -1,0 +1,55 @@
+"""
+    Exponential(θ)
+    Exponential()
+
+Exponential distribution with scale `θ` (default 1.0).
+
+**Customised batched implementations**: Yes
+"""
+struct Exponential{R<:Number} <: PositiveUnivariateDist
+    θ::R
+end
+
+Exponential() = Exponential(1.0)
+
+_distribution_measure(d::Exponential) =
+    MB.asmeasure(Dist.Exponential(d.θ; check_args=false))
+
+@inline function DensityInterface.logdensityof(d::Exponential, x::Number)
+    z = x / d.θ
+    return MB.logdensityof(MB.StdExponential(), z) - log(oftype(z, d.θ))
+end
+
+# Apply `θ` after drawing noise so automatic differentiation can follow it.
+@inline function _draw_family(rng, ::Type{F}, d::Exponential) where {F}
+    return d.θ * rand(rng, F, MB.StdExponential())
+end
+
+# --- Batched Exponential ---
+
+struct BatchedExponential{R<:AbstractArray} <: BatchedUnivariate
+    θ::R
+end
+Base.size(d::BatchedExponential) = size(d.θ)
+function Base.rand(rng::AbstractRNG, d::BatchedExponential)
+    return .-log.(rand(rng, rngtype(d), size(d))) .* d.θ
+end
+function DensityInterface.logdensityof(d::BatchedExponential, x)
+    # Benchmarks @ https://github.com/JuliaBayes/Wren.jl/issues/105
+    θ = d.θ
+    return if within_compile()
+        value = sum(@. -(x / θ) - log(θ))
+        ifelse(all(x .>= 0), value, oftype(value, -Inf))
+    else
+        T = float(promote_type(eltype(x), eltype(θ)))
+        s = zero(T)
+        valid = true
+        for i in eachindex(x, θ)
+            # don't return -Inf inside the loop: see #317
+            valid &= x[i] >= zero(x[i])
+            s -= convert(T, x[i]) / convert(T, θ[i]) + log(convert(T, θ[i]))
+        end
+        ifelse(valid, s, convert(T, -Inf))
+    end
+end
+Plaice.scalar_to_scalar_bijector(d::BatchedExponential) = Plaice.Log(zero(noisetype(d)), 1)

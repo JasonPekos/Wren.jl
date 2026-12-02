@@ -1,6 +1,5 @@
 using WrenDists
-using WrenDists: logdensityof
-using .FamilyTests: test_dist, ADTestCase
+using WrenDists: logdensityof, test_dist, ADTestCase
 import DifferentiationInterface as DI
 using Distributions
 using ForwardDiff
@@ -10,23 +9,43 @@ using Enzyme
 using Plaice
 using Test
 
+const RUN_REACTANT = !Sys.iswindows()
+
+if RUN_REACTANT
+    using Pkg
+    Pkg.add("Reactant")
+    using Reactant
+end
+
+@static if RUN_REACTANT
+    @testset "Bernoulli draws with traced probabilities and logits" begin
+        for (family, a, b) in
+            ((WrenDists.Bernoulli, 0.0f0, 1.0f0), (WrenDists.BernoulliLogit, -Inf32, Inf32))
+            sample(p, rng) = rand(rng, family(p))
+            tracked(p) = Reactant.to_rarray(p; track_numbers=true)
+            rng = Reactant.ReactantRNG(Reactant.to_rarray(UInt64[8675309, 0]))
+            compiled = Reactant.@compile sample(tracked(a), rng)
+            @test Float32(compiled(tracked(a), rng)) == 0
+            @test Float32(compiled(tracked(b), rng)) == 1
+        end
+    end
+end
 
 @testset "BatchedBernoulli support" begin
-    probabilities = Float32[0, 1]
-    d = FamilyTests.BatchedBernoulli(probabilities)
+    d = WrenDists.BatchedBernoulli(Float32[0, 1])
     points = [Float32[0, 1], Float32[1, 0]]
     @test logdensityof(d, points[1]) == 0
     @test logdensityof(d, points[2]) == -Inf
-    interior = FamilyTests.BatchedBernoulli(Float32[0.2, 0.8])
+    interior = WrenDists.BatchedBernoulli(Float32[0.2, 0.8])
     @test logdensityof(interior, [2.0, 1.0]) == -Inf
-    f(p, x) = logdensityof(FamilyTests.BatchedBernoulli(p), x)
-    for (_, adtype) in FamilyTests.TESTED_ADTYPES
-        @test last(DI.value_and_gradient(f, adtype, probabilities, DI.Constant(points[1]))) ≈ [-1, 1]
+    f(p, x) = logdensityof(WrenDists.BatchedBernoulli(p), x)
+    for (_, adtype) in Base.get_extension(WrenDists, :WrenDistsTestUtils).TESTED_ADTYPES
+        @test last(DI.value_and_gradient(f, adtype, d.p, DI.Constant(points[1]))) ≈ [-1, 1]
     end
     @static if RUN_REACTANT
-        FamilyTests.test_dist_reactant(d, points)
-        FamilyTests.test_dist_reactant(interior, [[0.0, 1.0], [2.0, 1.0]])
-        p, x = Reactant.to_rarray.((probabilities, points[1]))
+        WrenDists.test_dist_reactant(d, points)
+        WrenDists.test_dist_reactant(interior, [[0.0, 1.0], [2.0, 1.0]])
+        p, x = Reactant.to_rarray.((d.p, points[1]))
         grad(p, x) = Enzyme.gradient(Enzyme.Reverse, f, p, Enzyme.Const(x))[1]
         compiled = Reactant.@compile grad(p, x)
         @test Array(compiled(p, x)) ≈ [-1, 1]
@@ -55,12 +74,12 @@ test_dist(
 
 test_dist(
     "BatchedBernoulli",
-    FamilyTests.BatchedBernoulli([0.2, 0.5, 0.8]),
+    WrenDists.BatchedBernoulli([0.2, 0.5, 0.8]),
     Distributions.product_distribution(Distributions.Bernoulli.([0.2, 0.5, 0.8]));
     test_reactant=false, # https://github.com/EnzymeAD/Reactant.jl/issues/3281
     other_ad_testcases=(
         let
-            f(x) = logdensityof(FamilyTests.BatchedBernoulli(x), [1.0, 0.0, 1.0])
+            f(x) = logdensityof(WrenDists.BatchedBernoulli(x), [1.0, 0.0, 1.0])
             ADTestCase(f, [0.2, 0.5, 0.8], (), ())
         end,
     ),
@@ -68,11 +87,11 @@ test_dist(
 
 test_dist(
     "BatchedBernoulliLogit",
-    FamilyTests.BatchedBernoulliLogit([-1.4, 0.0, 1.4]),
+    WrenDists.BatchedBernoulliLogit([-1.4, 0.0, 1.4]),
     Distributions.product_distribution(Distributions.BernoulliLogit.([-1.4, 0.0, 1.4]));
     other_ad_testcases=(
         let
-            f(x) = logdensityof(FamilyTests.BatchedBernoulliLogit(x), [1.0, 0.0, 1.0])
+            f(x) = logdensityof(WrenDists.BatchedBernoulliLogit(x), [1.0, 0.0, 1.0])
             ADTestCase(f, [-1.4, 0.0, 1.4], (), ())
         end,
     ),
@@ -83,7 +102,7 @@ test_dist(
     expected_gradient = exp(-40.0) / (1 + exp(-40.0))
     for (η, y, sign) in ((40.0, 1, 1), (-40.0, 0, -1))
         scalar(θ) = logdensityof(WrenDists.BernoulliLogit(θ), y)
-        batched(θ) = logdensityof(FamilyTests.BatchedBernoulliLogit([θ]), [y])
+        batched(θ) = logdensityof(WrenDists.BatchedBernoulliLogit([θ]), [y])
         for f in (scalar, batched)
             (gradient,), value = Enzyme.autodiff(
                 Enzyme.ReverseWithPrimal,
@@ -96,15 +115,15 @@ test_dist(
         end
     end
 
-    @test logdensityof(FamilyTests.BatchedBernoulliLogit([40.0, -50.0]), [1, 0]) ≈
+    @test logdensityof(WrenDists.BatchedBernoulliLogit([40.0, -50.0]), [1, 0]) ≈
           -log1p(exp(-40.0)) - log1p(exp(-50.0)) rtol = 1e-12 atol = 0
     for y in (-1, 2, 0.5)
-        @test logdensityof(FamilyTests.BatchedBernoulliLogit([0.0]), [y]) == -Inf
+        @test logdensityof(WrenDists.BatchedBernoulliLogit([0.0]), [y]) == -Inf
     end
 end
 
 @testset "BernoulliLogit cached gradients" begin
-    f(η) = logdensityof(FamilyTests.BatchedBernoulliLogit(η), [1, 0])
+    f(η) = logdensityof(WrenDists.BatchedBernoulliLogit(η), [1, 0])
     ad = DI.AutoReverseDiff(; compile=true)
     prep = DI.prepare_gradient(f, ad, [40.0, -50.0])
     for η in ([40.0, -50.0], [-40.0, 50.0], [0.0, 0.0])
@@ -115,7 +134,7 @@ end
 
 @static if RUN_REACTANT
     @testset "BatchedBernoulliLogit compiled tails" begin
-        f(η, x) = logdensityof(FamilyTests.BatchedBernoulliLogit(η), x)
+        f(η, x) = logdensityof(WrenDists.BatchedBernoulliLogit(η), x)
         grad(η, x) = Enzyme.gradient(Enzyme.Reverse, f, η, Enzyme.Const(x))[1]
         η, x = Reactant.to_rarray.(([40.0, -50.0], [1, 0]))
         compiled_value = Reactant.@compile f(η, x)
@@ -139,7 +158,7 @@ end
             (Float32[40, -50], [1.0, 0.0]),
             ([40.0, -50.0, 0.0], [1.0, 0.0, 2.0]),
         )
-            d = FamilyTests.BatchedBernoulliLogit(logits)
+            d = WrenDists.BatchedBernoulliLogit(logits)
             native = logdensityof(d, x)
             d_ra, x_ra = Reactant.to_rarray(d), Reactant.to_rarray(x)
             compiled = Reactant.@jit logdensityof(d_ra, x_ra)

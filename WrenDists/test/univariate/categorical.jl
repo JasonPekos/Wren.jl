@@ -1,6 +1,5 @@
 using WrenDists
-using WrenDists: logdensityof
-using .FamilyTests: test_dist, ADTestCase
+using WrenDists: logdensityof, test_dist, ADTestCase
 import DifferentiationInterface as DI
 using Distributions
 using ForwardDiff
@@ -10,20 +9,37 @@ using Enzyme
 using Plaice
 using Test
 
+const RUN_REACTANT = !Sys.iswindows()
+
+if RUN_REACTANT
+    using Pkg
+    Pkg.add("Reactant")
+    using Reactant
+end
 
 @testset "BatchedCategorical labels" begin
     P = [0.25 0.75; 0.75 0.25]
-    d = FamilyTests.BatchedCategorical(P)
+    d = WrenDists.BatchedCategorical(P)
     @test logdensityof(d, [1.0, 2.0]) == logdensityof(d, [1, 2])
     for x in (0.0, 3.0, 1.5)
         @test logdensityof(d, [x, 2.0]) == -Inf
     end
     @static if RUN_REACTANT
-        dr = FamilyTests.BatchedCategorical(Reactant.to_rarray(P))
+        dr = WrenDists.BatchedCategorical(Reactant.to_rarray(P))
         compiled = Reactant.@compile logdensityof(dr, Reactant.to_rarray([1.0, 2.0]))
         for x in ([1.0, 2.0], [1.5, 2.0], [3.0, 2.0])
             @test Float64(compiled(dr, Reactant.to_rarray(x))) == logdensityof(d, x)
         end
+    end
+end
+
+@static if RUN_REACTANT
+    @testset "traced categorical draw" begin
+        draw(p, seed) = rand(Reactant.ReactantRNG(seed), WrenDists.Categorical(p))
+        p = Reactant.to_rarray(Float32[0, 1, 0])
+        seed = Reactant.to_rarray(UInt64[83, 0])
+        f = Reactant.@compile draw(p, seed)
+        @test Float32(f(p, seed)) === 2.0f0
     end
 end
 

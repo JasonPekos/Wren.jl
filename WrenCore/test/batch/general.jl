@@ -6,7 +6,7 @@ using Test
 using Distributions: NegativeBinomial
 using WrenCore
 using WrenCore.TestUtils: test_model_equivalence
-using WrenCore.Dists
+using WrenDists
 using Enzyme
 
 adtype = AutoEnzyme(; mode=Reverse)

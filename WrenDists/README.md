@@ -1,25 +1,29 @@
 # WrenDists
 
-WrenDists provides the distribution names used by existing Wren models.
-`using WrenDists` loads the same constructors exposed by `Wren.Dists`, together
-with their MeasureBase and Distributions implementations.
+WrenDists provides distribution types for Wren models. Each family keeps its own
+Julia type, and its parameters keep their individual types. Both `using WrenDists` and
+`using Wren.Dists` expose the same families.
+
+Wren models use two operations on these distributions.
+
+  - `Base.rand([rng, ]dist)`
+  - `DensityInterface.logdensityof(dist, x)`
+
+WrenDists uses MeasureBase for the underlying measures. WrenDists supplies Wren's
+constrained coordinates, batched likelihoods, and differentiable sampling methods.
+Use `MeasureBase.asmeasure(d)` to pass a family to code that accepts a MeasureBase measure.
 
 ```julia
-using Random: Xoshiro
 using WrenDists
+import MeasureBase
 
-d = Normal(0.0f0, 2.0f0)
-x = rand(Xoshiro(12), d)
-logdensityof(d, x)
+score(d::Normal, x) = logdensityof(d, x)
+d = Normal(0.25f0, 2.0)
+score(d, 1.0)
+MeasureBase.logdensityof(MeasureBase.asmeasure(d), 1.0)
 ```
 
-`rand([rng,] d)` samples a proper distribution in its parameter precision.
-`Flat{T}()` and `PositiveFlat{T}()` retain Wren's initialization laws for
-improper priors. They draw `u` uniformly from `(-2, 2)` and return `u` or
-`exp(u)`, respectively.
+Changing the sampling method can change the draws produced by a fixed seed.
+Keep the original project and manifest to reproduce earlier chains.
 
-Model syntax and distribution parameters stay the same. Concrete Julia types
-and their fields can differ. Use `rand` and `logdensityof` with the returned
-measure. For exact replay of a chain, keep its original environment and seed.
-
-The supported family names and parameterizations are listed in the [Wren distribution documentation](https://juliabayes.org/Wren.jl/dev/tutorials/distributions/).
+See https://juliabayes.org/Wren.jl/dev/tutorials/distributions/#wrendists for more information.

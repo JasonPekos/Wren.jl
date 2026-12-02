@@ -4,7 +4,7 @@ module GPRegr
 using PosteriorDB
 using LinearAlgebra: Symmetric, I, cholesky, issuccess
 using WrenCore: @wren
-using WrenCore: Dists as WD
+using WrenDists: WrenDists as WD
 
 const data = let
     pdb = PosteriorDB.database()

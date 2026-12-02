@@ -4,7 +4,7 @@ module EightSchools
 
 using PosteriorDB
 using WrenCore: @wren
-using WrenCore: Dists as WD
+using WrenDists: WrenDists as WD
 
 const data = let
     pdb = PosteriorDB.database()

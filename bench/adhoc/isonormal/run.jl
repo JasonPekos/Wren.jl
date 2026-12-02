@@ -1,11 +1,10 @@
 # Benchmarks a dedicated shared-sigma batched normal (`IsoNormal`, a scalar `sigma`) against
 # a batched normal that stores the shared `sigma` as a `Fill` array.
-# Run in a temporary environment with Wren and WrenCore developed from this checkout.
+# Run in a temporary environment with WrenCore and WrenDists developed from this checkout.
 # See bench/adhoc/README.md for setup.
 
 using ADTypes
 using Chairmarks: @be
-import DensityInterface
 using Distributions: Distributions, logpdf
 using Enzyme
 using FillArrays: Fill
@@ -15,7 +14,7 @@ using Random: Random, Xoshiro
 using Reactant
 using Statistics: median
 using WrenCore
-include("../batch/batched_measure.jl")
+using WrenDists: WrenDists as WD
 
 const NS = parse.(Int, split(get(ENV, "WREN_BENCH_NS", "10,1000,100000"), ","))
 const SECONDS = parse(Float64, get(ENV, "WREN_BENCH_SECONDS", "1.0"))
@@ -25,45 +24,46 @@ const ENZYME = AutoEnzyme(; mode=Reverse)
 const ADTYPES = Dict("enzyme" => ENZYME, "reactant" => AutoReactant(ENZYME))
 const SIGMA = 2.0
 
-# Compare the scalar-sigma and elementwise benchmark distributions with Wren's batched normal.
+# `IsoNormal` and `DiagNormal` are not part of WrenDists. They are defined here so that the
+# scalar-sigma type and the elementwise log density can be timed next to `BatchedNormal`.
 
-struct IsoNormal{M<:AbstractArray,S<:Number}
+struct IsoNormal{M<:AbstractArray,S<:Number} <: WD.BatchedUnivariate
     mu::M
     sigma::S
 end
 Base.size(d::IsoNormal) = size(d.mu)
 Base.rand(rng::Random.AbstractRNG, d::IsoNormal) = randn(rng, size(d.mu)) .* d.sigma .+ d.mu
 function _isonormal_sqdist(d::IsoNormal, x)
-    dist = zero(float(promote_type(eltype(d.mu), typeof(d.sigma), eltype(x))))
+    dist = WD._zero_logdensity(d, x)
     @inbounds for i in eachindex(x, d.mu)
         dist += abs2(x[i] - d.mu[i])
     end
     return dist
 end
-function DensityInterface.logdensityof(d::IsoNormal, x)
+function WD.logdensityof(d::IsoNormal, x)
     # Reactant does not allow scalar indexing, so it gets the broadcasted version.
-    dist = if Reactant.within_compile()
+    dist = if WD.within_compile()
         sum(abs2, x .- d.mu)
     else
         _isonormal_sqdist(d, x)
     end
     N = length(x)
-    return -0.5 * dist / abs2(d.sigma) - N * log(d.sigma) - 0.5 * N * log(2π)
+    return -0.5 * dist / abs2(d.sigma) - N * log(d.sigma) - 0.5 * N * WD.log2π
 end
 
 # Takes one `log` and one division per element, whatever the array type of `sigma`.
-struct DiagNormal{M<:AbstractArray,S<:AbstractArray}
+struct DiagNormal{M<:AbstractArray,S<:AbstractArray} <: WD.BatchedUnivariate
     mu::M
     sigma::S
 end
 Base.size(d::DiagNormal) = size(d.mu)
 Base.rand(rng::Random.AbstractRNG, d::DiagNormal) =
     randn(rng, size(d.mu)) .* d.sigma .+ d.mu
-function DensityInterface.logdensityof(d::DiagNormal, x::AbstractArray{<:Number})
+function WD.logdensityof(d::DiagNormal, x::AbstractArray{<:Number})
     mu, sigma = d.mu, d.sigma
     T = float(promote_type(eltype(x), eltype(mu), eltype(sigma)))
-    lognorm = length(x) * convert(T, log(2π)) / 2
-    return if Reactant.within_compile()
+    lognorm = length(x) * convert(T, WD.log2π) / 2
+    return if WD.within_compile()
         z = (x .- mu) ./ sigma
         -sum(abs2, z) / 2 - sum(log, sigma) - lognorm
     else
@@ -80,14 +80,14 @@ end
 # `UnionAll`, which makes the model call it through dynamic dispatch.
 iso(mu, sigma) = IsoNormal(mu, sigma)
 diag_fill(mu, sigma) = DiagNormal(mu, Fill(sigma, size(mu)))
-batched_fill(mu, sigma) = batched_measure(Dists.Normal, mu, Fill(sigma, size(mu)))
+batched_fill(mu, sigma) = WD.BatchedNormal(mu, Fill(sigma, size(mu)))
 
 # The first candidate is the baseline of the `vs IsoNormal` column. Timing it again at the
 # end shows how far two measurements of the same code drift apart.
 const CANDIDATES = (
     ("IsoNormal", iso),
     ("DiagNormal+Fill", diag_fill),
-    ("Wren batch+Fill", batched_fill),
+    ("BatchedNormal+Fill", batched_fill),
     ("IsoNormal (repeat)", iso),
 )
 
@@ -102,13 +102,13 @@ const DIRECT_OPERATIONS = (
 )
 
 @wren function sigma_constant_model(construct, x, sigma)
-    mu ~ WrenCore.iid(Dists.Normal(), length(x))
+    mu ~ WrenCore.iid(WD.Normal(), length(x))
     @observe x ~ construct(mu, sigma)
 end
 
 @wren function sigma_latent_model(construct, x)
-    mu ~ WrenCore.iid(Dists.Normal(), length(x))
-    sigma ~ Dists.Exponential()
+    mu ~ WrenCore.iid(WD.Normal(), length(x))
+    sigma ~ WD.Exponential()
     @observe x ~ construct(mu, sigma)
 end
 

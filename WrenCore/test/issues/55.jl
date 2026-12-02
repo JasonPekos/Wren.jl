@@ -1,6 +1,6 @@
 module Issue55
 
-using WrenCore, WrenCore.Dists, Enzyme, Test
+using WrenCore, WrenDists, Enzyme, Test
 
 @wren function inner()
     x ~ Normal()

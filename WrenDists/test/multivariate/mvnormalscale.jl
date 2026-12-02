@@ -1,6 +1,5 @@
 using WrenDists
-using WrenDists: logdensityof
-using .FamilyTests: test_dist, ADTestCase
+using WrenDists: logdensityof, test_dist, ADTestCase
 import DifferentiationInterface as DI
 using Distributions
 using ForwardDiff
@@ -11,6 +10,19 @@ using Plaice
 using Test
 using LinearAlgebra
 
+@testset "scale factors with an unrepresentable covariance" begin
+    scale = Diagonal([1e200, 1e-200])
+    d = WrenDists.MvNormalScale(zeros(2), scale)
+    @test logdensityof(d, zeros(2)) ≈ -log(2π)
+end
+
+const RUN_REACTANT = !Sys.iswindows()
+
+if RUN_REACTANT
+    using Pkg
+    Pkg.add("Reactant")
+    using Reactant
+end
 
 μ = [1.0, 2.0]
 L = [1.0 0.0; 0.5 1.0]

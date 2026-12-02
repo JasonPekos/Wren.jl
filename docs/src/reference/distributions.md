@@ -2,62 +2,65 @@
 
 This page lists [Wren's built-in distributions](@ref wrendists).
 
-Import these constructors with `using Wren.Dists`. In [a `@batch` loop](@ref batched), Wren sums the component log densities of the independent product.
-The standalone package `WrenDists` exports these same MeasureBase-backed constructors. Existing model imports work with either spelling.
+Each distribution specifies whether it has a fast vectorised implementation of `logdensityof` when it occurs on the right-hand side of a tilde inside [a `@batch` loop](@ref batched).
+If a distribution does _not_ have a custom overload, Wren will fall back to a generic implementation using `independent` (semantically equal to `Distributions.product_distribution`).
+This is always correct, but may not necessarily be the most efficient implementation.
+In general, vectorised implementations are most useful for distributions that are used as likelihoods in models, where the log-density is evaluated over a large dataset.
+New implementations of vectorised log-densities are very much welcome!
 
 ## Univariate
 
 ### Continuous unbounded
 
 ```@docs
-Wren.Dists.Normal
-Wren.Dists.Laplace
-Wren.Dists.Cauchy
-Wren.Dists.Logistic
-Wren.Dists.TDist
-Wren.Dists.Flat
+WrenDists.Normal
+WrenDists.Laplace
+WrenDists.Cauchy
+WrenDists.Logistic
+WrenDists.TDist
+WrenDists.Flat
 ```
 
 ### Continuous $\mathbb{R}^+$
 
 ```@docs
-Wren.Dists.LogNormal
-Wren.Dists.Exponential
-Wren.Dists.Gamma
-Wren.Dists.InverseGamma
-Wren.Dists.Weibull
-Wren.Dists.HalfNormal
-Wren.Dists.HalfCauchy
-Wren.Dists.HalfTDist
-Wren.Dists.PositiveFlat
+WrenDists.LogNormal
+WrenDists.Exponential
+WrenDists.Gamma
+WrenDists.InverseGamma
+WrenDists.Weibull
+WrenDists.HalfNormal
+WrenDists.HalfCauchy
+WrenDists.HalfTDist
+WrenDists.PositiveFlat
 ```
 
 ### Continuous bounded
 
 ```@docs
-Wren.Dists.Uniform
-Wren.Dists.Beta
-Wren.Dists.TruncatedFlat
+WrenDists.Uniform
+WrenDists.Beta
+WrenDists.TruncatedFlat
 ```
 
 ### Discrete
 
 ```@docs
-Wren.Dists.Bernoulli
-Wren.Dists.BernoulliLogit
-Wren.Dists.Binomial
-Wren.Dists.BinomialLogit
-Wren.Dists.NegativeBinomial
-Wren.Dists.Poisson
-Wren.Dists.PoissonLog
-Wren.Dists.Categorical
-Wren.Dists.Geometric
+WrenDists.Bernoulli
+WrenDists.BernoulliLogit
+WrenDists.Binomial
+WrenDists.BinomialLogit
+WrenDists.NegativeBinomial
+WrenDists.Poisson
+WrenDists.PoissonLog
+WrenDists.Categorical
+WrenDists.Geometric
 ```
 
 ## Multivariate
 
 ```@docs
-Wren.Dists.MvNormalScale
-Wren.Dists.Dirichlet
-Wren.Dists.Multinomial
+WrenDists.MvNormalScale
+WrenDists.Dirichlet
+WrenDists.Multinomial
 ```

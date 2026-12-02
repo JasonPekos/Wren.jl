@@ -34,23 +34,9 @@ julia> ]instantiate
 ```
 
 Wren uses Pkg's *workspace* feature, which ensures that each package is developed in the context of the other packages.
-Wren and the WrenDists compatibility package both use the WrenCore in your checkout.
+In other words, when you instantiate the WrenCore environment, it will use the version of WrenDists inside your local checkout.
 This feature requires at least Julia 1.12.
 However, we recommend developing on 1.13, as precompilation is much faster on 1.13.
-
-To try the MeasureBase integration from a checkout, start Julia with `julia --project=Wren`
-at the repository root. Run `using Pkg; Pkg.instantiate()`, then `using Wren, Wren.Dists`.
-To test an application that imports the standalone package, use `julia --project=WrenDists` and `using WrenDists`.
-
-To try the branch in a separate application before HeterogeneousComputing 0.3 is registered, start Julia in that application's project and develop both packages from the same checkout.
-
-```julia
-using Pkg
-Pkg.add(url="https://github.com/oschulz/HeterogeneousComputing.jl",
-        rev="a6095166801f916cd227a45428f5e52b84729905")
-checkout = "/path/to/Wren.jl"
-Pkg.develop([PackageSpec(path=joinpath(checkout, p)) for p in ("Wren", "WrenDists")])
-```
 
 ## Testing
 
@@ -59,7 +45,8 @@ You can do this the traditional way with `]test` from the Julia REPL in each pac
 
 !!! note "Save time by running targeted tests"
 
-    For a change confined to the WrenDists compatibility package, run its tests.
+    If you are making a change in WrenCore, for example, you probably don't need to run the WrenDists tests.
+    In such cases you should just skip it.
 
     You can go even further and only run specific test files or testsets of a package.
     To do this, you will need to install [TestPicker.jl](https://github.com/theogf/TestPicker.jl); the tests in all Wren packages are already set up to use it.
@@ -69,11 +56,13 @@ GitHub will run tests for all the packages in the repo.
 
 !!! note "Save GitHub runners by running targeted tests"
 
-    Changes to WrenCore or shared files run all three suites. Changes confined to Wren or WrenDists run that package's suite.
+    By default, if your PR makes no changes to WrenDists, then WrenDists CI will not run.
+    Likewise, if your PR makes no changes to WrenCore _or_ WrenDists, then WrenCore CI will not run.
+    Finally, if your PR makes no changes to WrenCore, WrenDists, or Wren, then Wren CI will not run.
 
     You cannot override these defaults to _increase_ the number of jobs run.
     However, you can apply further labels to _reduce_ the number of jobs run.
-    For example, a WrenCore docstring change selects all three suites.
+    For example, if you made a change in a docstring to WrenDists, the rules above would run all the tests for WrenDists, WrenCore, and Wren.
     The following labels can be applied to your PR to reduce the number of jobs run:
 
       - `CI: docs only` will skip all the tests and run only the docs job.
@@ -121,7 +110,7 @@ To do this, start your branch from `breaking` instead of `main`, and when openin
 When making a breaking change in a package, you should increment the minor version (i.e. 0.x.y -> 0.(x+1).0) in that package's `Project.toml` (unless the version of the package has already been incremented in the `breaking` branch, in which case you don't need to do anything).
 When making a non-breaking change, you should increment the patch version (i.e. 0.x.y -> 0.x.(y+1)).
 
-When WrenCore makes a breaking release, update the versions and compatibility bounds of Wren and WrenDists.
+If you make a breaking change on a lower-level package (i.e. WrenCore or WrenDists), you will need to increment the versions of the higher-level packages (i.e. Wren, and possibly WrenCore) to reflect the breaking change.
 In simple cases all you need to do is to increment the patch version and update the compatibility entry in the `Project.toml`.
 Please make sure to also include a changelog entry in the higher-level package (a short one is fine, e.g. "Update compatibility for WrenCore 0.x.y").
 
@@ -180,7 +169,9 @@ This means that Documenter generates one version of the docs in the `gh-pages` b
 Releases of WrenCore or WrenDists cannot be directly represented in the built docs.
 That means that, for example, if you are looking for the docs corresponding to version X.Y.Z of WrenCore, you will not be able to click on a link in the docs to get there.
 
-Wren releases include the documentation for their versions of WrenCore and the distribution constructors.
-Changes confined to WrenDists reach the published documentation with the next Wren release.
+However, breaking releases of WrenCore or WrenDists *will* at least necessitate a patch bump in Wren (if only to change the compatibility entry in `Wren/Project.toml`).
+Thus, this means that whenever WrenCore or WrenDists have breaking releases, the corresponding docs for those changes will be reflected in the docs for the new release of Wren, even if they don't have their own URLs.
+
+Non-breaking changes in WrenCore or WrenDists will, however, *not* be reflected in the docs automatically, because they do not necessitate a new release of Wren.
 **In such cases, it is permissible (and, if there are docs changes, strongly encouraged) to create a new patch release of Wren simply to force the published docs to be updated.**
 The corresponding changelog entry in Wren should indicate that the release was made solely to update the built docs.

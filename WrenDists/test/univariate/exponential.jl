@@ -1,6 +1,5 @@
 using WrenDists
-using WrenDists: logdensityof
-using .FamilyTests: test_dist, ADTestCase
+using WrenDists: logdensityof, test_dist, ADTestCase
 import DifferentiationInterface as DI
 using Distributions
 using ForwardDiff
@@ -10,14 +9,21 @@ using Enzyme
 using Plaice
 using Test
 
+const RUN_REACTANT = !Sys.iswindows()
+
+if RUN_REACTANT
+    using Pkg
+    Pkg.add("Reactant")
+    using Reactant
+end
 
 @testset "BatchedExponential support" begin
-    d = FamilyTests.BatchedExponential(Float32[1, 1])
+    d = WrenDists.BatchedExponential(Float32[1, 1])
     points = [Float32[0, 0], Float32[-1, 0]]
     @test logdensityof(d, points[1]) == 0
     @test logdensityof(d, points[2]) == -Inf
     if RUN_REACTANT
-        FamilyTests.test_dist_reactant(d, points)
+        WrenDists.test_dist_reactant(d, points)
     end
 end
 
@@ -33,11 +39,11 @@ test_dist(
 
 test_dist(
     "BatchedExponential",
-    FamilyTests.BatchedExponential([0.5, 1.0, 2.0]),
+    WrenDists.BatchedExponential([0.5, 1.0, 2.0]),
     Distributions.product_distribution(Distributions.Exponential.([0.5, 1.0, 2.0]));
     other_ad_testcases=(
         let
-            f(x) = logdensityof(FamilyTests.BatchedExponential(x), [0.5, 0.5, 0.5])
+            f(x) = logdensityof(WrenDists.BatchedExponential(x), [0.5, 0.5, 0.5])
             ADTestCase(f, [0.5, 1.0, 2.0], (), ())
         end,
     ),

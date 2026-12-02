@@ -10,7 +10,7 @@ using ReverseDiff
 using Random
 using Test
 using WrenCore
-import WrenCore.Dists
+using WrenDists: WrenDists
 
 @wren function ad_model()
     x ~ Normal()
@@ -118,8 +118,8 @@ end
         # Enzyme (see #69). `y` is only read, but is copied because of `eachindex(y)`.
         @wren function reduce_model(x, y)
             @batch for i in eachindex(y)
-                x[i] ~ Dists.Normal()
-                @observe y[i] ~ Dists.Normal(x[i])
+                x[i] ~ WrenDists.Normal()
+                @observe y[i] ~ WrenDists.Normal(x[i])
             end
         end
         model = reduce_model(zeros(5), randn(Xoshiro(468), 5))

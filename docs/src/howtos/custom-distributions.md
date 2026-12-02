@@ -1,6 +1,6 @@
 # [Custom distributions](@id custom-distributions)
 
-Even though Wren.Dists already provides many commonly used distributions (read more [here](@ref distributions)), we may sometimes still find ourselves working with distributions that we need to define from scratch.
+Even though WrenDists already provides many commonly used distributions (read more [here](@ref distributions)), we may sometimes still find ourselves working with distributions that we need to define from scratch.
 
 In this example, we'll demonstrate how to write a zero-inflated Poisson distribution that allows us to not only run inference but also to benefit from other important workflow features Wren provides, such as sampling from the prior.
 

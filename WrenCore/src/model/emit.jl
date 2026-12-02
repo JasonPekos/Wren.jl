@@ -284,7 +284,7 @@ Return a distribution over arrays with the same shape as `dists`, where each ent
 is independently drawn from `dists[i]`.
 
 Used by `@batch` for indexed distributions without a specialised `batched` method.
-Backends (e.g. the Distributions and MeasureBase extensions) add methods for
+Backends (e.g. the Distributions and ProbabilityMeasures extensions) add methods for
 their own distribution types.
 """
 function independent end

@@ -10,8 +10,6 @@ using Random: AbstractRNG, default_rng
 using VarNames: VarNames, varname, VarName, VarNamedTuple, vnt_pretty_print
 using StatsAPI: StatsAPI
 
-include("dists.jl")
-
 function _docs_link(str)
     return "https://juliabayes.org/Wren.jl/$str"
 end

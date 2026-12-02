@@ -24,8 +24,11 @@ env:
 jobs:
   # Decide which subpackages need testing, to save on runners. On PRs:
   #
-  #  - WrenCore changes test all three packages. Wren and WrenDists both use it.
-  #  - Changes confined to Wren or WrenDists test that package.
+  #  - Wren is tested only if the PR touches Wren, WrenCore, or WrenDists (Wren
+  #    depends on both).
+  #  - WrenCore is tested only if the PR touches WrenCore or WrenDists (WrenCore's
+  #    tests use WrenDists).
+  #  - WrenDists is tested only if the PR touches WrenDists.
   #  - Changes outside the subpackage, docs, and bench folders (e.g. the
   #    top-level Manifest.toml, or this file) cause everything to be tested.
   #
@@ -64,8 +67,8 @@ jobs:
                 case "$f" in
                   docs/*|bench/*) ;;
                   Wren/*) wren=true ;;
-                  WrenDists/*) dists=true ;;
-                  # WrenCore or any shared file
+                  WrenCore/*) wren=true; core=true ;;
+                  # WrenDists/ itself, or any shared file
                   *) wren=true; core=true; dists=true ;;
                 esac
               done <<< "$files"

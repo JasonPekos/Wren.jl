@@ -8,9 +8,11 @@ include("samplers/prior.jl")
 include("samplers/nuts.jl")
 export prior, nuts, AbstractInitialization, FindFiniteDensity
 
-# Load the measure backend for the model constructors in Wren.Dists.
-import Distributions, MeasureBase
-using WrenCore: Dists
+# Distributions
+module Dists
+using Reexport: @reexport
+@reexport using WrenDists
+end
 
 # Re-exports
 using WrenCore:

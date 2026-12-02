@@ -10,7 +10,7 @@ We'll z-standardise the variables because it usually improves sampling efficienc
 
 ```@example workflow
 using Wren, PalmerPenguins, DataFrames, FlexiChains
-using Wren.Dists: Normal, Exponential
+using WrenDists: Normal, Exponential
 using StatsBase: denserank, fit, ZScoreTransform, reconstruct
 
 # Load data

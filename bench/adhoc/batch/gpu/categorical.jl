@@ -71,18 +71,12 @@ end
 
 # --- Harness ---
 
-function lp_impl((P,), x)
-    batch = WrenCore.batched(axes(P, 2), Val(Dists.Categorical), WrenCore.Indexed{2,2}(P))
-    return logdensityof(batch, x)
-end
-
 const VARIANTS = [
     "loop" => ScalarIndexed(lp_loop),
     "bcast_cartesian" => lp_broadcast_cartesian,
     "onehot_bcast" => lp_onehot_broadcast,
     "cat_loop_trace" => ScalarIndexed(lp_category_loop_trace),
     "cat_broadcast" => lp_category_broadcast,
-    "impl" => lp_impl,
 ]
 
 function make_inputs(rng, T, N, K)

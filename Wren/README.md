@@ -1,6 +1,5 @@
 # Wren
 
 Wren is a high-level library for probabilistic programming.
-It wraps WrenCore, provides MeasureBase-backed distributions in `Wren.Dists`, and returns MCMC samples as FlexiChains.jl chains.
-Existing code can keep `using WrenDists`. Both import paths share the same constructors.
+It wraps and re-exports much of WrenCore and WrenDists, and additionally adds MCMC sampling functionality with FlexiChains.jl as output.
 Please see https://juliabayes.org/Wren.jl for more information.

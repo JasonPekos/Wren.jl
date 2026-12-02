@@ -18,8 +18,8 @@ import DifferentiationInterface as DI
             s -> sum(
                 rand(
                     Xoshiro(8675309),
-                    FamilyTests.Independent(
-                        WrenCore.iid(WrenDists.Normal(zero(only(s)), only(s)), (8,)),
+                    WrenDists.Independent(
+                        WrenDists.Repeated(WrenDists.Normal(zero(only(s)), only(s)), (8,)),
                     ),
                 ),
             ),
@@ -28,12 +28,12 @@ import DifferentiationInterface as DI
         (
             "BatchedExponential",
             s -> sum(
-                rand(Xoshiro(8675309), FamilyTests.BatchedExponential(fill(only(s), 2, 4))),
+                rand(Xoshiro(8675309), WrenDists.BatchedExponential(fill(only(s), 2, 4))),
             ),
             sum(es),
         ),
     )
-    backends = FamilyTests.TESTED_ADTYPES
+    backends = Base.get_extension(WrenDists, :WrenDistsTestUtils).TESTED_ADTYPES
     @testset "$name / $adname" for (name, f, expected) in cases,
         (adname, backend) in backends
 
@@ -56,7 +56,7 @@ end
         ) / (2h)
     expected = [x[2] * dq, q]
     draw(p) = rand(Xoshiro(8675309), WrenDists.Gamma(p[1], p[2]))
-    backends = FamilyTests.TESTED_ADTYPES
+    backends = Base.get_extension(WrenDists, :WrenDistsTestUtils).TESTED_ADTYPES
     @testset "$name" for (name, backend) in backends
         value, gradient = DI.value_and_gradient(draw, backend, x)
         @test value ≈ x[2] * q rtol = sqrt(eps(T))
@@ -71,35 +71,8 @@ end
     h = 1e-4
     expected = (reference(3.2 + h) - reference(3.2 - h)) / (2h)
     draw(v) = rand(Xoshiro(8675309), WrenDists.TDist(only(v), zero(only(v)), one(only(v))))
-    backends = FamilyTests.TESTED_ADTYPES
+    backends = Base.get_extension(WrenDists, :WrenDistsTestUtils).TESTED_ADTYPES
     @testset "$name" for (name, backend) in backends
         @test DI.gradient(draw, backend, [3.2]) ≈ [expected] rtol = 1e-6
-    end
-end
-
-@testset "Gamma and TDist draws reuse a ReverseDiff tape across shapes" begin
-    p = rand(Xoshiro(8675309))
-    rng = Xoshiro(8675309)
-    z, u = randn(rng), rand(rng)
-    cases = (
-        (
-            v -> rand(Xoshiro(8675309), WrenDists.Gamma(only(v), 0.7)),
-            a -> 0.7 * quantile(Distributions.Gamma(a), p),
-        ),
-        (
-            v -> rand(Xoshiro(8675309), WrenDists.TDist(only(v))),
-            a -> z / sqrt(quantile(Distributions.Gamma(a/2), u) / (a/2)),
-        ),
-    )
-    for (draw, ref) in cases,
-        ad in (DI.AutoReverseDiff(), DI.AutoReverseDiff(; compile=true))
-
-        prep = DI.prepare_gradient(draw, ad, [2.4])
-        for α in (0.65, 2.4, 5.0, 12.0)
-            h = 2e-5 * α
-            value, g = DI.value_and_gradient(draw, prep, ad, [α])
-            @test value ≈ ref(α)
-            @test only(g) ≈ (ref(α + h) - ref(α - h)) / (2h) rtol = 1e-7
-        end
     end
 end

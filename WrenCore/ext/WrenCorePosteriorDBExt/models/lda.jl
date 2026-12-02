@@ -4,7 +4,7 @@ module LDA
 
 using PosteriorDB
 using WrenCore: @wren
-using WrenCore: Dists as WD
+using WrenDists: WrenDists as WD
 
 @wren function lda(K, V, M, w, doc)
     # theta[:, m] is the topic distribution for document m

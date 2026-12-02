@@ -6,7 +6,7 @@ module Rates
 
 using PosteriorDB
 using WrenCore: @wren
-using WrenCore: Dists as WD
+using WrenDists: WrenDists as WD
 
 load_data(name) = PosteriorDB.load(
     PosteriorDB.dataset(PosteriorDB.posterior(PosteriorDB.database(), name)),

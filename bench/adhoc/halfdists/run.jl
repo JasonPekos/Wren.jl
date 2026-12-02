@@ -1,5 +1,5 @@
 # Benchmarks the half distributions against equivalent Distributions.jl truncations.
-# Run in a temporary environment with Wren and WrenCore developed from this checkout.
+# Run in a temporary environment with WrenCore and WrenDists developed from this checkout.
 # See bench/adhoc/README.md for setup and https://github.com/JuliaBayes/Wren.jl/issues/128.
 
 using ADTypes
@@ -13,7 +13,7 @@ using Random: Xoshiro
 using Reactant
 using Statistics: median
 using WrenCore
-using Wren: Dists as WD
+using WrenDists: WrenDists as WD
 
 const NS = parse.(Int, split(get(ENV, "WREN_BENCH_NS", "1,1000"), ","))
 const SECONDS = parse(Float64, get(ENV, "WREN_BENCH_SECONDS", "1.0"))
@@ -22,11 +22,11 @@ const DEVICE = get(ENV, "WREN_BENCH_DEVICE", "auto")
 const ENZYME = AutoEnzyme(; mode=Reverse)
 const ADTYPES = Dict("enzyme" => ENZYME, "reactant" => AutoReactant(ENZYME))
 
-reference(::typeof(WD.HalfNormal), mu, sigma) =
+reference(::Type{WD.HalfNormal}, mu, sigma) =
     truncated(Distributions.Normal(mu, sigma); lower=0)
-reference(::typeof(WD.HalfCauchy), mu, sigma) =
+reference(::Type{WD.HalfCauchy}, mu, sigma) =
     truncated(Distributions.Cauchy(mu, sigma); lower=0)
-reference(::typeof(WD.HalfTDist), nu, mu, sigma) =
+reference(::Type{WD.HalfTDist}, nu, mu, sigma) =
     truncated(mu + sigma * Distributions.TDist(nu); lower=0)
 
 const CASES = (
@@ -80,9 +80,9 @@ function benchmark_scalar(Dist, params, N, xs)
     d = Dist(params...)
     d_ref = reference(Dist, params...)
     @assert isapprox(density(d, xs), density(d_ref, xs); rtol=1e-8, atol=1e-8)
-    wd_config = ("Wren.Dists", p -> Dist(p...), (rng, d) -> rand(rng, WrenCore.iid(d, N)))
-    d_config = ("Distributions", p -> reference(Dist, p...), (rng, d) -> rand(rng, d, N))
-    for (backend, construct, draw) in (wd_config, d_config)
+    wd_config = ("WrenDists", p -> Dist(p...))
+    d_config = ("Distributions", p -> reference(Dist, p...))
+    for (backend, construct) in (wd_config, d_config)
         # Pass the constructor's parameters as inputs so constant folding cannot hide its cost.
         dist = construct(params)
         rng = Xoshiro(468)
@@ -90,7 +90,7 @@ function benchmark_scalar(Dist, params, N, xs)
             ("construct", construct),
             ("density", _ -> density(dist, xs)),
             ("construct+density", p -> density(construct(p), xs)),
-            ("rand", _ -> draw(rng, dist)),
+            ("rand", _ -> rand(rng, dist, N)),
         )
         for (operation, f) in operations
             f(params)

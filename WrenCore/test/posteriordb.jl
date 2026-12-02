@@ -8,7 +8,7 @@ using PosteriorDB: PosteriorDB
 using StableRNGs
 using Test
 using WrenCore
-import MeasureBase, Distributions
+using WrenDists: WrenDists
 
 # Models that are too slow to test here. prideprejudice_paragraph-ldaK5 has ~15,500
 # parameters, so a single ForwardDiff gradient takes over 30 seconds. It uses the same Wren

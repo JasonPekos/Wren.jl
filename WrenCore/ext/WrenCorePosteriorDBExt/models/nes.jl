@@ -4,7 +4,7 @@ module NES
 
 using PosteriorDB
 using WrenCore: @wren
-using WrenCore: Dists as WD
+using WrenDists: WrenDists as WD
 
 @wren function nes_base(partyid7, X)
     @iid beta ~ WD.Flat() size=size(X, 2)

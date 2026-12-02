@@ -3,7 +3,7 @@ module Pilots
 
 using PosteriorDB
 using WrenCore: @wren
-using WrenCore: Dists as WD
+using WrenDists: WrenDists as WD
 
 const data = let
     pdb = PosteriorDB.database()
@@ -14,7 +14,7 @@ end
     mu_a ~ WD.Normal(0.0, 1.0)
     mu_b ~ WD.Normal(0.0, 1.0)
     # In the Stan source, the three `sigma`s are declared with bounds (0, 100) but have no
-    # prior, so they are flat on (0, 100). Wren.Dists has TruncatedFlat, but we
+    # prior, so they are flat on (0, 100). WrenDists technically has TruncatedFlat, but we
     # use `Uniform(0, 100)` since it's more readable. The log-density is the same up to a
     # constant.
     sigma_a ~ WD.Uniform(0.0, 100.0)
