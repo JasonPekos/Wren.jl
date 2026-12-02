@@ -18,7 +18,8 @@ Binomial() = Binomial(1, 0.5)
 Base.eltype(::Type{Binomial{N,P}}) where {N,P} = float(P)
 
 _distribution_measure(d::Binomial) = MB.asmeasure(Dist.Binomial(d.n, d.p; check_args=false))
-@inline insupport(d::Binomial, x::Number) = isinteger(x) & (x >= 0) & (x <= d.n)
+@inline _binomial_support(n, x) = isinteger(x) & (0 <= x) & (x <= n)
+@inline insupport(d::Binomial, x::Number) = _binomial_support(d.n, x)
 
 # On a device loggamma(1f0) and loggamma(2f0) can differ from zero.
 # At either endpoint the coefficient is one. Its slope is the derivative
@@ -46,7 +47,7 @@ end
     # A batched floating-point trial column can carry a tangent at an integer n.
     T = float(promote_type(typeof(x), typeof(n), typeof(p)))
     p = convert(T, p)
-    valid = isinteger(x) & (x >= 0) & (x <= n)
+    valid = _binomial_support(n, x)
     k = convert(T, ifelse(valid, x, zero(x)))
     p = ifelse(valid, p, one(p) / 2)
     n = convert(T, n)
@@ -84,7 +85,7 @@ function DensityInterface.logdensityof(d::BatchedBinomial, x)
     s = zero(T)
     valid = true
     for i in eachindex(x, n, p)
-        supported = isinteger(x[i]) & (0 <= x[i]) & (x[i] <= n[i])
+        supported = _binomial_support(n[i], x[i])
         valid &= supported
         k = convert(T, ifelse(supported, x[i], zero(x[i])))
         s += _binomial_mass(convert(T, n[i]), k, convert(T, p[i]))

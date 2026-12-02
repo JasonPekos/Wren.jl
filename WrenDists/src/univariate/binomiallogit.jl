@@ -19,7 +19,7 @@ BinomialLogit() = BinomialLogit(1, 0.0)
 Base.eltype(::Type{BinomialLogit{N,P}}) where {N,P} = float(P)
 
 MB.asmeasure(d::BinomialLogit) = _family_logmeasure(d)
-@inline insupport(d::BinomialLogit, x::Number) = isinteger(x) & (x >= 0) & (x <= d.n)
+@inline insupport(d::BinomialLogit, x::Number) = _binomial_support(d.n, x)
 
 # Evaluate the two Bernoulli log probabilities on the logit scale. Converting
 # a large logit to a Binomial probability can round a finite tail to zero.
@@ -38,7 +38,7 @@ end
 end
 @inline function _binomial_logit_score(x, n, η)
     T = float(promote_type(typeof(x), typeof(n), typeof(η)))
-    valid = isinteger(x) & (x >= 0) & (x <= n)
+    valid = _binomial_support(n, x)
     k = convert(T, ifelse(valid, x, zero(x)))
     lp = _binomial_logit_mass(convert(T, n), k, convert(T, ifelse(valid, η, zero(η))))
     return ifelse(valid, lp, oftype(lp, -Inf))
@@ -60,15 +60,23 @@ function Base.rand(rng::AbstractRNG, d::BatchedBinomialLogit)
 end
 MB.asmeasure(d::BatchedBinomialLogit) = _count_product(BinomialLogit, d.n, d.logitp)
 function DensityInterface.logdensityof(d::BatchedBinomialLogit, x)
-    within_compile() && return sum(_binomial_logit_score.(x, d.n, d.logitp))
-    T = float(promote_type(eltype(x), eltype(d.n), eltype(d.logitp)))
+    n, η = d.n, d.logitp
+    T = float(promote_type(eltype(x), eltype(n), eltype(η)))
+    if within_compile()
+        # Mask each input array before the broadcast so a NaN count has zero logit gradient.
+        valid = _binomial_support.(n, x)
+        k = @. ifelse(valid, x, zero(x))
+        safe_η = @. ifelse(valid, η, zero(η))
+        lp = _binomial_logit_mass.(T.(n), T.(k), T.(safe_η))
+        return sum(@. ifelse(valid, lp, oftype(lp, -Inf)))
+    end
     s = zero(T)
     valid = true
-    for i in eachindex(x, d.n, d.logitp)
-        supported = isinteger(x[i]) & (0 <= x[i]) & (x[i] <= d.n[i])
+    for i in eachindex(x, n, η)
+        supported = _binomial_support(n[i], x[i])
         valid &= supported
         k = convert(T, ifelse(supported, x[i], zero(x[i])))
-        s += _binomial_logit_mass(convert(T, d.n[i]), k, convert(T, d.logitp[i]))
+        s += _binomial_logit_mass(convert(T, n[i]), k, convert(T, η[i]))
     end
     return ifelse(valid, s, oftype(s, -Inf))
 end
