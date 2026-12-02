@@ -1,5 +1,5 @@
 using WrenDists
-using WrenDists: logdensityof, test_dist, ADTestCase
+using WrenDists: logdensityof, test_dist, gradient_scenarios
 import DifferentiationInterface as DI, DifferentiationInterfaceTest
 using Distributions
 using ForwardDiff
@@ -24,8 +24,8 @@ test_dist(
     WrenDists.Normal(1.0, 2.0),
     Distributions.Normal(1.0, 2.0);
     plaice_zero_allocs=(from_vec, from_unconstrained_vec),
-    other_ad_testcases=(let f(x) = logdensityof(WrenDists.Normal(x[1], x[2]), 1.0)
-        ADTestCase(f, [1.0, 2.0], (), ())
+    other_ad_scenarios=(let f(x) = logdensityof(WrenDists.Normal(x[1], x[2]), 1.0)
+        gradient_scenarios(f, [1.0, 2.0])
     end,),
 )
 
@@ -33,7 +33,7 @@ test_dist(
     "iid Normal",
     WrenDists.Independent(WrenDists.Repeated(WrenDists.Normal(1.0, 2.0), (3, 4))),
     Distributions.product_distribution(fill(Distributions.Normal(1.0, 2.0), 3, 4));
-    other_ad_testcases=(
+    other_ad_scenarios=(
         let
             f(x) = logdensityof(
                 WrenDists.Independent(
@@ -41,7 +41,7 @@ test_dist(
                 ),
                 ones(3, 4),
             )
-            ADTestCase(f, [1.0, 2.0], (), ())
+            gradient_scenarios(f, [1.0, 2.0])
         end,
     ),
 )
@@ -54,10 +54,10 @@ test_dist(
         Distributions.Normal(2.0, 1.5),
         Distributions.Normal(3.0, 1.0),
     ]);
-    other_ad_testcases=(
+    other_ad_scenarios=(
         let
             f(x) = logdensityof(WrenDists.BatchedNormal(x[1:3], x[4:6]), [0.5, 0.5, 0.5])
-            ADTestCase(f, [1.0, 2.0, 3.0, 0.5, 1.5, 1.0], (), ())
+            gradient_scenarios(f, [1.0, 2.0, 3.0, 0.5, 1.5, 1.0])
         end,
     ),
 )
@@ -82,13 +82,13 @@ test_dist(
         Distributions.Normal(2.0, 1.0),
         Distributions.Normal(3.0, 1.0),
     ]);
-    other_ad_testcases=(
+    other_ad_scenarios=(
         let
             f(x) = logdensityof(
                 WrenDists.BatchedNormal(x[1:3], Fill(x[4], 3)),
                 [0.5, 0.5, 0.5],
             )
-            ADTestCase(f, [1.0, 2.0, 3.0, 1.0], (), ())
+            gradient_scenarios(f, [1.0, 2.0, 3.0, 1.0])
         end,
     ),
 )
@@ -101,13 +101,13 @@ test_dist(
         Distributions.Normal(1.0, 1.5),
         Distributions.Normal(1.0, 1.0),
     ]);
-    other_ad_testcases=(
+    other_ad_scenarios=(
         let
             f(x) = logdensityof(
                 WrenDists.BatchedNormal(Fill(x[1], 3), x[2:4]),
                 [0.5, 0.5, 0.5],
             )
-            ADTestCase(f, [1.0, 0.5, 1.5, 1.0], (), ())
+            gradient_scenarios(f, [1.0, 0.5, 1.5, 1.0])
         end,
     ),
 )

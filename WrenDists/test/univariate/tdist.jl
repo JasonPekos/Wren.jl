@@ -1,5 +1,5 @@
 using WrenDists
-using WrenDists: logdensityof, test_dist, ADTestCase
+using WrenDists: logdensityof, test_dist, gradient_scenarios
 import DifferentiationInterface as DI, DifferentiationInterfaceTest
 using Distributions
 using ForwardDiff
@@ -71,8 +71,8 @@ test_dist(
     WrenDists.TDist(4.0, 1.0, 2.0),
     1.0 + 2.0 * Distributions.TDist(4.0);
     plaice_zero_allocs=(from_vec, from_unconstrained_vec),
-    other_ad_testcases=(let f(x) = logdensityof(WrenDists.TDist(x[1], x[2], x[3]), 1.0)
-        ADTestCase(f, [4.0, 1.0, 2.0], (), ())
+    other_ad_scenarios=(let f(x) = logdensityof(WrenDists.TDist(x[1], x[2], x[3]), 1.0)
+        gradient_scenarios(f, [4.0, 1.0, 2.0])
     end,),
 )
 
@@ -121,19 +121,25 @@ end
     end
 end
 
+@testset "BatchedTDist matrix sampling" begin
+    d = WrenDists.BatchedTDist(fill(4.0f0, 2, 3), Float32[1 2 3; 4 5 6], fill(0.5f0, 2, 3))
+    flat = WrenDists.BatchedTDist(vec(d.ν), vec(d.μ), vec(d.σ))
+    @test rand(Xoshiro(8675309), d) == reshape(rand(Xoshiro(8675309), flat), size(d))
+end
+
 test_dist(
     "BatchedTDist",
     WrenDists.BatchedTDist(FillArrays.Fill(4.0, 3), [1.0, 2.0, 3.0], [0.5, 1.0, 2.0]),
     Distributions.product_distribution(
         [1.0, 2.0, 3.0] .+ [0.5, 1.0, 2.0] .* Distributions.TDist(4.0),
     );
-    other_ad_testcases=(
+    other_ad_scenarios=(
         let
             f(x) = logdensityof(
                 WrenDists.BatchedTDist(FillArrays.Fill(4.0, 3), x[1:3], x[4:6]),
                 [1.5, 2.5, 3.5],
             )
-            ADTestCase(f, [1.0, 2.0, 3.0, 0.5, 1.0, 2.0], (), ())
+            gradient_scenarios(f, [1.0, 2.0, 3.0, 0.5, 1.0, 2.0])
         end,
     ),
 )

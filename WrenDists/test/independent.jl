@@ -1,5 +1,5 @@
 using WrenDists
-using WrenDists: logdensityof, test_dist, ADTestCase
+using WrenDists: logdensityof, test_dist, gradient_scenarios
 import DifferentiationInterface as DI, DifferentiationInterfaceTest
 using Distributions
 using ForwardDiff
@@ -31,7 +31,7 @@ test_dist(
         Distributions.Normal(3.0, 0.5),
     ]);
     test_reactant=false, # array-of-struct problem
-    other_ad_testcases=(
+    other_ad_scenarios=(
         let
             f(x) = logdensityof(
                 WrenDists.Independent([
@@ -41,7 +41,7 @@ test_dist(
                 ]),
                 [0.5, 0.5, 0.5],
             )
-            ADTestCase(f, [1.0, 2.0, 0.0, 1.0, 3.0, 0.5], (), ())
+            gradient_scenarios(f, [1.0, 2.0, 0.0, 1.0, 3.0, 0.5])
         end,
     ),
 )

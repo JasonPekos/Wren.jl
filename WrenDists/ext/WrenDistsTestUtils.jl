@@ -1,6 +1,6 @@
 module WrenDistsTestUtils
 
-using WrenDists: WrenDists, logdensityof, ADTestCase
+using WrenDists: WrenDists, logdensityof
 import DifferentiationInterface as DI
 import DifferentiationInterfaceTest as DIT
 using Distributions: logpdf
@@ -28,22 +28,25 @@ function logp_from_uncons(y, dist)
     return logdensityof(dist, x)
 end
 
-function test_ad(t::ADTestCase)
-    ref_prep = DI.prepare_gradient(t.f, REF_ADTYPE, t.x, t.contexts...)
-    g_ref = DI.gradient(t.f, ref_prep, REF_ADTYPE, t.x, t.contexts...)
-    scenarios = [
+function WrenDists.gradient_scenarios(f, x, contexts...)
+    ref_prep = DI.prepare_gradient(f, REF_ADTYPE, x, contexts...)
+    g_ref = DI.gradient(f, ref_prep, REF_ADTYPE, x, contexts...)
+    return [
         DIT.Scenario{:gradient,place}(
-            t.f,
-            t.x,
-            t.contexts...;
+            f,
+            x,
+            contexts...;
             res1=g_ref,
             # Distribution contexts need not implement zero.
-            prep_args=(; x=t.x, contexts=t.contexts),
+            prep_args=(; x, contexts),
         ) for place in (:in, :out)
     ]
+end
+
+function test_ad(scenarios, skipped_adtypes)
     backends = [
         adtype for (adtype_name, adtype) in TESTED_ADTYPES if
-        adtype == REF_ADTYPE || !(adtype_name in t.skipped_adtypes)
+        adtype == REF_ADTYPE || !(adtype_name in skipped_adtypes)
     ]
     DIT.test_differentiation(
         backends,
@@ -62,7 +65,7 @@ function WrenDists.test_dist(
     plaice_zero_allocs=(),
     test_reactant=true,
     skipped_adtypes=(),
-    other_ad_testcases=(),
+    other_ad_scenarios=(),
 )
     @testset "test_dist: $name" begin
         @info "test_dist: $name"
@@ -81,15 +84,16 @@ function WrenDists.test_dist(
                 d_wd isa WrenDists.DiscreteUnivariateDist ||
                 d_wd isa WrenDists.DiscreteMultivariateDist
             )
-                f = logp_from_uncons
                 x = rand(rng, Plaice.unconstrained_vec_length(d_wd))
-                test_ad(ADTestCase(f, x, (DI.Constant(d_wd),), skipped_adtypes))
+                scenarios =
+                    WrenDists.gradient_scenarios(logp_from_uncons, x, DI.Constant(d_wd))
+                test_ad(scenarios, skipped_adtypes)
             end
         end
 
         @testset "logdensityof is differentiable wrt params" begin
-            for t in other_ad_testcases
-                test_ad(t)
+            for scenarios in other_ad_scenarios
+                test_ad(scenarios, skipped_adtypes)
             end
         end
 

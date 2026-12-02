@@ -1,5 +1,5 @@
 using WrenDists
-using WrenDists: logdensityof, test_dist, ADTestCase
+using WrenDists: logdensityof, test_dist, gradient_scenarios
 import DifferentiationInterface as DI, DifferentiationInterfaceTest
 using Distributions
 using ForwardDiff
@@ -31,8 +31,8 @@ test_dist(
     WrenDists.Beta(2.0, 3.0),
     Distributions.Beta(2.0, 3.0);
     plaice_zero_allocs=(from_vec, from_unconstrained_vec),
-    other_ad_testcases=(let f(x) = logdensityof(WrenDists.Beta(x[1], x[2]), 0.5)
-        ADTestCase(f, [2.0, 3.0], (), ())
+    other_ad_scenarios=(let f(x) = logdensityof(WrenDists.Beta(x[1], x[2]), 0.5)
+        gradient_scenarios(f, [2.0, 3.0])
     end,),
 )
 
@@ -41,8 +41,8 @@ test_dist(
     "Beta(0.5,0.5)",
     WrenDists.Beta(0.5, 0.5),
     Distributions.Beta(0.5, 0.5);
-    other_ad_testcases=(let f(x) = logdensityof(WrenDists.Beta(x[1], x[2]), 0.5)
-        ADTestCase(f, [0.5, 0.5], (), ())
+    other_ad_scenarios=(let f(x) = logdensityof(WrenDists.Beta(x[1], x[2]), 0.5)
+        gradient_scenarios(f, [0.5, 0.5])
     end,),
 )
 test_dist(
@@ -50,8 +50,8 @@ test_dist(
     WrenDists.Beta(1.0, 1.0),
     Distributions.Beta(1.0, 1.0);
     # α != 1 to avoid xlogy(0, x) gradient disagreement across AD backends
-    other_ad_testcases=(let f(x) = logdensityof(WrenDists.Beta(x[1], x[2]), 0.5)
-        ADTestCase(f, [1.5, 1.5], (), ())
+    other_ad_scenarios=(let f(x) = logdensityof(WrenDists.Beta(x[1], x[2]), 0.5)
+        gradient_scenarios(f, [1.5, 1.5])
     end,),
 )
 
@@ -61,10 +61,10 @@ test_dist(
     Distributions.product_distribution(
         Distributions.Beta.([1.0, 1.5, 2.5], [0.5, 0.7, 0.9]),
     );
-    other_ad_testcases=(
+    other_ad_scenarios=(
         let
             f(x) = logdensityof(WrenDists.BatchedBeta(x[1:3], x[4:6]), [0.5, 0.7, 0.9])
-            ADTestCase(f, [1.0, 1.5, 2.5, 0.5, 0.7, 0.9], (), ())
+            gradient_scenarios(f, [1.0, 1.5, 2.5, 0.5, 0.7, 0.9])
         end,
     ),
 )

@@ -1,5 +1,5 @@
 using WrenDists
-using WrenDists: logdensityof, test_dist, ADTestCase
+using WrenDists: logdensityof, test_dist, gradient_scenarios
 import DifferentiationInterface as DI, DifferentiationInterfaceTest
 using Distributions
 using ForwardDiff
@@ -25,9 +25,7 @@ test_dist(
     # https://github.com/JuliaDiff/ReverseDiff.jl/issues/289
     skipped_adtypes=["ReverseDiff", "ReverseDiffCpl"],
     # α != 1 to avoid xlogy(0, x) gradient disagreement across AD backends
-    other_ad_testcases=(
-        let f(x) = logdensityof(WrenDists.Dirichlet(x), [0.3, 0.5, 0.2])
-            ADTestCase(f, [2.0, 3.0, 1.5], (), ("ReverseDiff", "ReverseDiffCpl"))
-        end,
-    ),
+    other_ad_scenarios=(let f(x) = logdensityof(WrenDists.Dirichlet(x), [0.3, 0.5, 0.2])
+        gradient_scenarios(f, [2.0, 3.0, 1.5])
+    end,),
 )

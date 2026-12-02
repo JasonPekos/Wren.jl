@@ -1,11 +1,5 @@
-struct ADTestCase{F,X,C,S}
-    f::F
-    x::X
-    contexts::C
-    skipped_adtypes::S
-end
-
 # Overloaded in extension
+function gradient_scenarios end
 function test_dist end
 test_dist_reactant(d, points) = nothing
 test_halft_quantile_reactant(d, us) = nothing

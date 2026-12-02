@@ -1,5 +1,5 @@
 using WrenDists
-using WrenDists: logdensityof, test_dist, ADTestCase
+using WrenDists: logdensityof, test_dist, gradient_scenarios
 import DifferentiationInterface as DI, DifferentiationInterfaceTest
 using Distributions
 using ForwardDiff
@@ -32,8 +32,8 @@ test_dist(
     WrenDists.Exponential(3.0),
     Distributions.Exponential(3.0);
     plaice_zero_allocs=(from_vec, from_unconstrained_vec),
-    other_ad_testcases=(let f(x) = logdensityof(WrenDists.Exponential(x[1]), 1.0)
-        ADTestCase(f, [3.0], (), ())
+    other_ad_scenarios=(let f(x) = logdensityof(WrenDists.Exponential(x[1]), 1.0)
+        gradient_scenarios(f, [3.0])
     end,),
 )
 
@@ -41,10 +41,10 @@ test_dist(
     "BatchedExponential",
     WrenDists.BatchedExponential([0.5, 1.0, 2.0]),
     Distributions.product_distribution(Distributions.Exponential.([0.5, 1.0, 2.0]));
-    other_ad_testcases=(
+    other_ad_scenarios=(
         let
             f(x) = logdensityof(WrenDists.BatchedExponential(x), [0.5, 0.5, 0.5])
-            ADTestCase(f, [0.5, 1.0, 2.0], (), ())
+            gradient_scenarios(f, [0.5, 1.0, 2.0])
         end,
     ),
 )

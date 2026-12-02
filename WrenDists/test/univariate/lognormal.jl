@@ -1,5 +1,5 @@
 using WrenDists
-using WrenDists: logdensityof, test_dist, ADTestCase
+using WrenDists: logdensityof, test_dist, gradient_scenarios
 import DifferentiationInterface as DI, DifferentiationInterfaceTest
 using Distributions
 using ForwardDiff
@@ -7,6 +7,7 @@ using ReverseDiff
 using Mooncake
 using Enzyme
 using Plaice
+using Random: Xoshiro
 using Test
 using FillArrays: Fill
 
@@ -17,6 +18,9 @@ if RUN_REACTANT
     Pkg.add("Reactant")
     using Reactant
 end
+
+sample_lognormal(s, rng) = rand(rng, WrenDists.BatchedLogNormal(zero(s), s))
+sum_lognormal(s, rng=Xoshiro(8675309)) = sum(sample_lognormal(s, rng))
 
 @testset "LogNormal support" begin
     d = WrenDists.LogNormal(0.0f0, 1.0f0)
@@ -44,8 +48,8 @@ test_dist(
     WrenDists.LogNormal(0.5, 0.3),
     Distributions.LogNormal(0.5, 0.3);
     plaice_zero_allocs=(from_vec, from_unconstrained_vec),
-    other_ad_testcases=(let f(x) = logdensityof(WrenDists.LogNormal(x[1], x[2]), 1.5)
-        ADTestCase(f, [0.5, 0.3], (), ())
+    other_ad_scenarios=(let f(x) = logdensityof(WrenDists.LogNormal(x[1], x[2]), 1.5)
+        gradient_scenarios(f, [0.5, 0.3])
     end,),
 )
 
@@ -55,14 +59,39 @@ test_dist(
     Distributions.product_distribution(
         Distributions.LogNormal.([0.1, 0.5, 1.0], [0.3, 0.7, 1.2]),
     );
-    other_ad_testcases=(
+    other_ad_scenarios=(
         let
             f(x) =
                 logdensityof(WrenDists.BatchedLogNormal(x[1:3], x[4:6]), [1.5, 1.5, 1.5])
-            ADTestCase(f, [0.1, 0.5, 1.0, 0.3, 0.7, 1.2], (), ())
+            gradient_scenarios(f, [0.1, 0.5, 1.0, 0.3, 0.7, 1.2])
         end,
+        gradient_scenarios(sum_lognormal, fill(0.7, 8)),
     ),
 )
+
+@testset "BatchedLogNormal sampling: $T" for T in (Float32, Float64, BigFloat)
+    sigma = fill(T(0.7), 8)
+    noise = randn(Xoshiro(8675309), T, size(sigma))
+    expected = exp.(noise .* sigma)
+    @test sample_lognormal(sigma, Xoshiro(8675309)) == expected
+    @test ForwardDiff.gradient(sum_lognormal, sigma) ≈ expected .* noise
+    @test ReverseDiff.gradient(sum_lognormal, sigma) ≈ expected .* noise
+end
+
+@testset "BatchedLogNormal compiled sampling" begin
+    @static if RUN_REACTANT
+        sample_and_gradient(s, rng) = (
+            sample_lognormal(s, copy(rng)),
+            first(Enzyme.gradient(Reverse, sum_lognormal, s, Const(copy(rng)))),
+        )
+        sigma = Reactant.to_rarray(fill(0.7f0, 8))
+        rng = Reactant.ReactantRNG(Reactant.to_rarray(UInt64[8675309, 0]))
+        compiled = Reactant.@compile sample_and_gradient(sigma, rng)
+        sample, gradient = compiled(sigma, rng)
+        x = Array(sample)
+        @test Array(gradient) ≈ x .* log.(x) ./ 0.7f0
+    end
+end
 
 @test logdensityof(WrenDists.BatchedLogNormal(Float64[], Fill(-1.0, 0)), Float64[]) == 0.0
 
@@ -70,13 +99,13 @@ test_dist(
     "BatchedLogNormal shared scale",
     WrenDists.BatchedLogNormal([0.1, 0.5, 1.0], Fill(0.7, 3)),
     Distributions.product_distribution(Distributions.LogNormal.([0.1, 0.5, 1.0], 0.7));
-    other_ad_testcases=(
+    other_ad_scenarios=(
         let
             f(x) = logdensityof(
                 WrenDists.BatchedLogNormal(x[1:3], Fill(x[4], 3)),
                 [1.5, 2.0, 3.0],
             )
-            ADTestCase(f, [0.1, 0.5, 1.0, 0.7], (), ())
+            gradient_scenarios(f, [0.1, 0.5, 1.0, 0.7])
         end,
     ),
 )

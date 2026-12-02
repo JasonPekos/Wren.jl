@@ -1,6 +1,6 @@
 name = "WrenDists"
 uuid = "2ad4af40-d7c9-42b2-92b0-e09d37d1e75a"
-version = "0.1.0"
+version = "0.1.5"
 authors = ["Penelope Yong <penelopeysm@gmail.com> and contributors"]
 
 [deps]
@@ -28,7 +28,7 @@ WrenDistsReactantExt = "Reactant"
 WrenDistsTestUtils = ["DifferentiationInterface", "DifferentiationInterfaceTest", "Distributions"]
 
 [compat]
-DensityInterface = "0.4"
+DensityInterface = "0.4, 1"
 DifferentiationInterface = "0.7"
 DifferentiationInterfaceTest = "0.11"
 Distributions = "0.25"
