@@ -26,7 +26,7 @@ Accessors = "7d9f7c33-5ae7-4f3b-8dc6-eff91059b697"
 Pathfinder = "b1d3bc72-d0e7-4279-b92f-7fa5d6d2d454"
 
 [sources]
-MeasureBase = {rev = "8a8cf90a440e1b45c3f3bfce794ce7d1b5adb9d7", url = "https://github.com/JuliaMath/MeasureBase.jl"}
+MeasureBase = {rev = "147019678609ab716576ef7f1b01381b1a543f32", url = "https://github.com/JuliaMath/MeasureBase.jl"}
 WrenCore = {path = "../WrenCore"}
 
 [extensions]

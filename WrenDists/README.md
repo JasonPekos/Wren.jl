@@ -18,4 +18,8 @@ logdensityof(d, x)
 improper priors. They draw `u` uniformly from `(-2, 2)` and return `u` or
 `exp(u)`, respectively.
 
+Model syntax and distribution parameters stay the same. Concrete Julia types
+and their fields can differ. Use `rand` and `logdensityof` with the returned
+measure. For exact replay of a chain, keep its original environment and seed.
+
 The supported family names and parameterizations are listed in the [Wren distribution documentation](https://juliabayes.org/Wren.jl/dev/tutorials/distributions/).

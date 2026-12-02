@@ -9,7 +9,7 @@ MeasureBase = "fa1605e6-acd5-459c-a1e6-7e635759db14"
 WrenCore = "008b59e7-bbda-4991-901b-b08f5cfc584d"
 
 [sources]
-MeasureBase = {rev = "8a8cf90a440e1b45c3f3bfce794ce7d1b5adb9d7", url = "https://github.com/JuliaMath/MeasureBase.jl"}
+MeasureBase = {rev = "147019678609ab716576ef7f1b01381b1a543f32", url = "https://github.com/JuliaMath/MeasureBase.jl"}
 WrenCore = {path = "../WrenCore"}
 
 [compat]

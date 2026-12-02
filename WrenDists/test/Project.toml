@@ -19,7 +19,7 @@ WrenDists = "2ad4af40-d7c9-42b2-92b0-e09d37d1e75a"
 
 [sources]
 HeterogeneousComputing = {rev = "a6095166801f916cd227a45428f5e52b84729905", url = "https://github.com/oschulz/HeterogeneousComputing.jl"}
-MeasureBase = {rev = "8a8cf90a440e1b45c3f3bfce794ce7d1b5adb9d7", url = "https://github.com/JuliaMath/MeasureBase.jl"}
+MeasureBase = {rev = "147019678609ab716576ef7f1b01381b1a543f32", url = "https://github.com/JuliaMath/MeasureBase.jl"}
 WrenCore = {path = "../../WrenCore"}
 WrenDists = {path = ".."}
 
