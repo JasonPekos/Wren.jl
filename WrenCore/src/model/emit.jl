@@ -233,13 +233,16 @@ _with_rhs(stmt::Sample, rhs) =
     Sample(stmt.name, stmt.lhs, rhs, stmt.lhs_top_level_symbol, stmt.lhs_is_reused)
 _with_rhs(stmt::Observe, rhs) = Observe(stmt.name, stmt.lhs, rhs)
 
-function _batch_scale(full_size, iters)
+function _batch_scale(full_size, iters, sampled, conditioned)
     full_size isa Real && isfinite(full_size) && full_size > 0 || throw(
         ArgumentError(
             "`@batch size=` must be a finite positive real number, got $(repr(full_size))",
         ),
     )
-    isempty(iters) && throw(ArgumentError("cannot scale an empty batch"))
+    if isempty(iters)
+        issubset(sampled, keys(conditioned)) && return nothing
+        throw(ArgumentError("a scaled batch with local latent variables must be nonempty"))
+    end
     return full_size / length(iters)
 end
 
@@ -253,8 +256,6 @@ function emit_model_expr(
 )
     # stmt.body isa block expr
     @gensym loop_iters loop_iters_size scale
-    initialise_iter_expr = :($loop_iters = $(stmt.loop_iters))
-    initialise_size_expr = :($loop_iters_size = $(Base.size)($loop_iters))
     scale_expr = ifelse(stmt.size === nothing, nothing, scale)
     body_exprs = [
         vectorise_batch_stmt(
@@ -271,17 +272,27 @@ function emit_model_expr(
             scale_expr,
         ) for s in stmt.body.args
     ]
+    body = Expr(:block, body_exprs...)
     if stmt.size !== nothing
-        pushfirst!(body_exprs, :($scale = $(_batch_scale)($(stmt.size), $loop_iters)))
+        sampled = Tuple(s.lhs_top_level_symbol for s in stmt.body.args if s isa Sample)
+        body = quote
+            $scale = $(_batch_scale)(
+                $(stmt.size),
+                $loop_iters,
+                $(QuoteNode(sampled)),
+                $conditioned,
+            )
+            if $scale !== nothing
+                $body
+            end
+        end
     end
-    return_value = :(nothing)
-    return Expr(
-        :block,
-        initialise_iter_expr,
-        initialise_size_expr,
-        body_exprs...,
-        return_value,
-    )
+    return quote
+        $loop_iters = $(stmt.loop_iters)
+        $loop_iters_size = $(Base.size)($loop_iters)
+        $body
+        nothing
+    end
 end
 
 """
@@ -671,6 +682,9 @@ end
 function vectorise_batch_stmt(::TrackedQuantity, args...)
     return error("@track is not supported inside @batch")
 end
+function vectorise_batch_stmt(stmt::WrenExpr, args...)
+    throw(ArgumentError("use a plain for loop for `$(stmt.head)` statements inside @batch"))
+end
 
 function vectorise_batch_stmt(
     stmt::Sample,
@@ -736,6 +750,24 @@ function _maybe_view(v::AbstractArray, idxs...)
     end
 end
 
+function vectorise_batch_stmt(
+    stmt::AddLogLikelihood,
+    loop_idx,
+    loop_iters,
+    loop_iters_size,
+    accs,
+    conditioned,
+    latent_source,
+    parameter_space,
+    ctx,
+    force,
+    scale,
+)
+    term =
+        emit_model_expr(stmt, accs, conditioned, latent_source, parameter_space, ctx, scale)
+    return Expr(:for, Expr(:(=), loop_idx, loop_iters), term)
+end
+
 function emit_model_expr(
     stmt::AddLogLikelihood,
     accs,
@@ -743,14 +775,16 @@ function emit_model_expr(
     latent_source,
     parameter_space,
     ctx,
+    scale=nothing,
 )
     @gensym value
     value_expr =
         emit_model_expr(stmt.expr, accs, conditioned, latent_source, parameter_space, ctx)
+    add, add_args = _accumulator_call(accumulate_addloglikelihood!!, scale)
     return quote
         if $(hasacc)($accs, $(Val{LOG_LIKELIHOOD_ACCNAME}()))
             $value = $value_expr
-            $accs = $(accumulate_addloglikelihood!!)($accs, $value, $(Val{stmt.name}()))
+            $accs = $(add)($(add_args...), $accs, $value, $(Val{stmt.name}()))
             nothing
         end
     end

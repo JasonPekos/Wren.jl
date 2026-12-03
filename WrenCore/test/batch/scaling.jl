@@ -11,6 +11,12 @@ using WrenCore, WrenDists
     end
 end
 
+@wren function manual_likelihood(x, y, indices)
+    @batch size=5 for i in indices
+        @addloglikelihood name=:penalty -0.5 * (x - y[i])^2
+    end
+end
+
 @testset "batch density scaling" begin
     y, z, offset = Float32[1, 2], Float32[2, 3], 2.0f0
     model = scaled_batch(zero(z), y, 5)
@@ -22,6 +28,13 @@ end
     @test logprior(result) ≈ -offset + batch_prior
     @test loglikelihood(result) ≈ batch_likelihood
     @test parameters(result)[@vn(z)] == z
+
+    empty_model = scaled_batch(Float32[], Float32[], 5)
+    empty_batch = simulate(empty_model | (z=Float32[],), source)
+    @test parameters(empty_batch) == VarNamedTuple(; offset)
+    @test logprior(empty_batch) ≈ -offset
+    @test iszero(loglikelihood(empty_batch))
+    @test_throws ArgumentError simulate(empty_model, source)
 
     conditioned = simulate(model | (; z), FromValues(VarNamedTuple(; offset)))
     @test logprior(conditioned) ≈ -offset
@@ -45,6 +58,19 @@ end
         EvalContext{false}(),
     )
     @test logprior(accs) == -100000 * Float64(only(small))
+
+    function penalty(x)
+        _, accs = evaluate(
+            manual_likelihood(x, [2.0, 10.0, 5.0], [3, 1]),
+            FromPrior(),
+            OriginalSpace(),
+            AccumulatorTuple(LogLikelihoodAccumulator{WrenCore.NoLogProb}()),
+            EvalContext{false}(),
+        )
+        return loglikelihood(accs)
+    end
+    @test penalty(2.0) == -11.25
+    @test ForwardDiff.derivative(penalty, 2.0) == 7.5
 end
 
 end

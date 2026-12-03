@@ -345,5 +345,7 @@ function _scaled_accumulate!!(
 )
     lp = logp(f(basetypeof(acc)(NoLogProb()), args...))
     lp isa NoLogProb && return acc
-    return acclogp(acc, convert(promote_type(typeof(logp(acc)), typeof(lp)), scale * lp))
+    current = logp(acc)
+    T = current isa NoLogProb ? typeof(lp) : promote_type(typeof(current), typeof(lp))
+    return acclogp(acc, convert(T, scale * lp))
 end
