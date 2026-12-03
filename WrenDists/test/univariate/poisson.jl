@@ -229,6 +229,23 @@ end
 end
 
 @static if RUN_REACTANT
+    @testset "Poisson scores with traced counts" begin
+        logmass(k) = logdensityof(WrenDists.PoissonLog(0.0f0), k)
+        counts = Reactant.to_rarray(Float32[0, 1])
+        scores = Array(Reactant.@jit logmass.(counts))
+        @test scores == Float32[-1, -1]
+        @test eltype(scores) === Float32
+        score(x) = sum(y -> logdensityof(WrenDists.PoissonLog(0.5f0), y), x)
+        slopes = only(Reactant.@jit Enzyme.gradient(Reverse, score, counts))
+        γ = Float32(Base.MathConstants.eulergamma)
+        @test Array(slopes) ≈ [0.5f0 + γ, 0.5f0 + γ - 1]
+
+        mixed_logmass(k) = logdensityof(WrenDists.Poisson(30.0f0), k)
+        k = Reactant.to_rarray(31.0; track_numbers=true)
+        observed = Float64(Reactant.@jit mixed_logmass(k))
+        @test observed ≈ logpdf(Distributions.Poisson(30.0), 31) rtol = 16eps()
+    end
+
     @testset "Poisson draws with a traced rate" begin
         sample(λ, rng) =
             (rand(rng, WrenDists.Poisson(λ)), rand(rng, WrenDists.Poisson{Int}(λ)))
@@ -258,6 +275,12 @@ end
     end
     # `log(k!)` overflows here, but the log-mass does not.
     @test isfinite(logdensityof(WrenDists.PoissonLog(log(1e306)), 1e306))
+    d = WrenDists.PoissonLog(0.5)
+    for seed in (-1.0, 1.0)
+        y = logdensityof(d, ForwardDiff.Dual(0.0, seed))
+        @test ForwardDiff.value(y) == logdensityof(d, 0.0)
+        @test only(ForwardDiff.partials(y)) ≈ seed * (0.5 + Base.MathConstants.eulergamma)
+    end
 end
 
 @testset "PoissonLog Enzyme gradient when exp(logλ) overflows" begin

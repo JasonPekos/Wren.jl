@@ -32,19 +32,20 @@ Poisson() = Poisson(1.0)
 Base.eltype(::Type{<:Poisson{R}}) where {R} = R
 
 _distribution_measure(d::Poisson) = MB.asmeasure(Dist.Poisson(d.λ; check_args=false))
-@inline _count_support(x) = isfinite(x) & isinteger(x) & (x >= 0)
+@inline function _count_support(x)
+    k = MB._count_value(x)
+    return isfinite(k) & isinteger(k) & (k >= 0)
+end
 @inline insupport(::Poisson, x::Number) = _count_support(x)
 
 @inline function _poisson_score(x, λ)
     if x isa Real && λ isa Real
         return MB.logdensityof(MB.asmeasure(Poisson(λ)), x)
     end
-    valid = _count_support(x)
-    k = float(ifelse(valid, x, zero(x)))
-    positive = λ > 0
-    lp = _poisson_lograte(log(ifelse(positive, λ, one(λ))), k)
-    lp = ifelse(iszero(k), -λ, ifelse(positive, lp, oftype(lp, -Inf)))
-    return ifelse(valid & (λ >= 0), lp, oftype(lp, -Inf))
+    valid = _count_support(x) & isfinite(λ) & (λ >= 0)
+    ext = Base.get_extension(MB, :MeasureBaseDistributionsExt)
+    lp = ext._poisson_logd(ifelse(valid, λ, one(λ)), ifelse(valid, x, zero(x)))
+    return ifelse(valid, lp, oftype(lp, -Inf))
 end
 DensityInterface.logdensityof(d::Poisson, x::Number) = _poisson_score(x, d.λ)
 

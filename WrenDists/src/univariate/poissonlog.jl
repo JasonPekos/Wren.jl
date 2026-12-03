@@ -56,8 +56,17 @@ end
     end
     return _poisson_mode_value(k)
 end
+# Keep the log rate when its exponential underflows. At zero counts, 0 * -Inf is zero.
+@inline function _poisson_lograte_direct(η, k)
+    lograte = ifelse(iszero(MB._count_value(k)) & !isfinite(η), zero(η), η)
+    return k * lograte - exp(η) - MB._count_logfactorial(k)
+end
 @inline function _poisson_lograte(η, k::Real)
-    iszero(k) && return -exp(η)
+    if iszero(MB._count_value(k))
+        iszero(k) && return -exp(η)
+        # A count tangent at zero needs the derivative of log Γ(k + 1).
+        return _poisson_lograte_direct(η, k)
+    end
     lk, atmode = _poisson_mode(k)
     δ = η - lk
     return ifelse(δ == Inf, oftype(atmode + δ, -Inf), atmode - k * (expm1(δ) - δ))
@@ -77,19 +86,15 @@ EnzymeRules.@easy_rule(
     (_poisson_lograte_score(η, k), η - digamma(k + 1)),
 )
 
-# For a traced count all branches must be defined. Above 32 the next
-# term in the Stirling correction is smaller than double precision.
+# A traced count evaluates both formulas. Clamp the argument used by the Stirling expansion.
 @inline function _poisson_lograte(η, k::Number)
     c = max(k, oftype(k, 32))
-    invc = inv(c)
-    correction = invc * evalpoly(invc^2, (1/12, -1/360, 1/1260, -1/1680))
     δ = η - log(c)
-    large = -(log(c) + log(oftype(c, 2π))) / 2 - correction - c * (expm1(δ) - δ)
-    small = k * ifelse(iszero(k), zero(η), η) - exp(η) - loggamma(k + 1)
-    lp = ifelse(k < 32, small, large)
+    large = -(log(c) + log(oftype(c, 2π))) / 2 - MB._stirling_err(c) - c * (expm1(δ) - δ)
+    lp = ifelse(k < 32, _poisson_lograte_direct(η, k), large)
     return ifelse(η == Inf, oftype(lp, -Inf), lp)
 end
-_poisson_count(η, x) = float(x)
+_poisson_count(η, x) = float(x + zero(η))
 function _poisson_count(η::Real, x::Real)
     P = typeof(eps(float(typeof(η))))
     return convert(float(promote_type(P, typeof(x))), x)
