@@ -19,7 +19,7 @@ WrenDists = "2ad4af40-d7c9-42b2-92b0-e09d37d1e75a"
 
 [sources]
 HeterogeneousComputing = {rev = "a6095166801f916cd227a45428f5e52b84729905", url = "https://github.com/oschulz/HeterogeneousComputing.jl"}
-MeasureBase = {rev = "d55cf8428c0703a080a380326385f8d8d540531a", url = "https://github.com/JuliaMath/MeasureBase.jl"}
+MeasureBase = {rev = "f65298e6266440c3370b2e176bcb343ccddc1cec", url = "https://github.com/JuliaMath/MeasureBase.jl"}
 
 [compat]
 DifferentiationInterface = "0.7"
