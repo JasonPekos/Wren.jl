@@ -85,12 +85,17 @@ We convert the parameter template to `Float64` once so it matches the images and
 We apply a softmax to each column of logits and pass the probabilities to `Categorical` in a [`@batch`](@ref batched) loop.
 
 ```julia
-@wren function bayesian_cnn(x, y, net, state, rebuild, nparams)
+@wren function bayesian_cnn(x, y, x_test, net, state, rebuild, nparams)
     @iid theta ~ Normal(0.0, 0.3) size=nparams
-    logits, _ = net(x, rebuild(theta), state)
+    weights = rebuild(theta)
+    logits, _ = net(x, weights, state)
     probabilities = Lux.softmax(logits; dims=1)
     @batch for i in eachindex(y)
         @observe y[i] ~ Categorical(probabilities[:, i])
+    end
+    @track test_probabilities = let
+        test_logits, _ = net(x_test, weights, state)
+        Lux.softmax(test_logits; dims=1)
     end
 end
 ```
@@ -102,7 +107,7 @@ We draw from the prior with [`parameters`](@ref) and run each draw through the n
 Any strong views the network has about frogs at this stage come courtesy of the prior.
 
 ```julia
-model = bayesian_cnn(x, y, net, state, rebuild, length(flat))
+model = bayesian_cnn(x, y, x_test, net, state, rebuild, length(flat))
 first_image = x[:, :, :, 1:1]
 prior_probs = stack(1:20) do _
     draw = parameters(model, rng)
@@ -140,15 +145,11 @@ Wren stores the sampler diagnostics in the chain alongside the draws.
 
 ## Predict on the test set
 
-`parameters_at` recovers the model parameters for each draw so we can run Lux on the test images.
+`parameters_at` recovers the test probabilities saved by [`@track`](@ref track) for each draw.
 The probability array has dimensions for classes, images, draws, and chains, in that order.
 
 ```julia
-class_probs = stack(collect(parameters_at(chain))) do draw
-    logits, _ = net(x_test, rebuild(draw[@vn(theta)]), state)
-    return Lux.softmax(logits; dims=1)
-end
-
+class_probs = stack(draw -> draw[@vn(test_probabilities)], collect(parameters_at(chain)))
 mean_probs = dropdims(mean(class_probs; dims=(3, 4)); dims=(3, 4))
 predicted_class = argmax.(eachcol(mean_probs))
 correct = count(predicted_class .== y_test)
