@@ -50,9 +50,6 @@ test_dist(
 #
 # The bijectors are type unstable
 #
-# ReverseDiff: errors with the 'type does not have a definite number of fields' error
-# https://github.com/JuliaDiff/ReverseDiff.jl/issues/289
-#
 # Enzyme: Doesn't like the type instability.
 #
 # test_dist(

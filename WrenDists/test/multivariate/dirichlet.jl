@@ -22,8 +22,6 @@ test_dist(
     WrenDists.Dirichlet([2.0, 3.0, 1.0]),
     Distributions.Dirichlet([2.0, 3.0, 1.0]);
     plaice_zero_allocs=(to_vec, from_vec),
-    # https://github.com/JuliaDiff/ReverseDiff.jl/issues/289
-    skipped_adtypes=["ReverseDiff", "ReverseDiffCpl"],
     # α != 1 to avoid xlogy(0, x) gradient disagreement across AD backends
     other_ad_scenarios=gradient_scenarios(
         x -> logdensityof(WrenDists.Dirichlet(x), [0.3, 0.5, 0.2]),
