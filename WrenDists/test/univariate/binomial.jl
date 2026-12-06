@@ -1,6 +1,7 @@
 using WrenDists
 using WrenDists: logdensityof, test_dist, gradient_scenarios
-import DifferentiationInterface as DI, DifferentiationInterfaceTest
+import DifferentiationInterface as DI
+import DifferentiationInterfaceTest
 using Distributions
 using ForwardDiff
 using ReverseDiff
