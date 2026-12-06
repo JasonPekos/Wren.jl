@@ -1,0 +1,183 @@
+# [Bayesian image classification](@id bayesian-cnn)
+
+We'll build a convolutional neural network with [Lux.jl](https://lux.csail.mit.edu/stable/) that classifies images from all ten CIFAR-10 classes.
+That includes distinguishing automobiles from frogs (an impossible task for humans).
+We'll put priors on the network's weights and biases and use Wren to sample from their posterior.
+
+## Prepare the data
+
+Download the binary version of [CIFAR-10](https://cave.cs.toronto.edu/kriz/cifar.html) and extract `cifar-10-binary.tar.gz`.
+Run the code below in a Julia session with Wren, Lux, Optimisers, Reactant, Enzyme, FlexiChains, and DynamicHMC installed.
+Set `data_dir` to the path to the extracted `cifar-10-batches-bin` directory.
+
+```julia
+using Wren, Wren.Dists
+using Random: Xoshiro, shuffle, shuffle!
+using Statistics: mean, std, quantile
+using DynamicHMC: default_warmup_stages
+using FlexiChains: parameters_at
+using Optimisers: destructure
+import Lux, Reactant, Enzyme
+
+data_dir = "cifar-10-batches-bin"
+class_names = filter(!isempty, readlines(joinpath(data_dir, "batches.meta.txt")))
+```
+
+CIFAR-10 stores a class label and three 32×32 colour channels for each image.
+We'll use 40 images per class from the training batches and 50 per class from the test batch.
+To keep the example small, we'll average each 2×2 block of pixels to get 16×16 images.
+The original 32×32 pixels were apparently a luxury.
+Lux expects the images in width, height, channel, and batch order.
+
+```julia
+function load_images(rng, paths, per_class)
+    batches = [reshape(read(path), 3073, :) for path in paths]
+    records = hcat(batches...)
+    # CIFAR-10 labels start at zero, whereas Categorical starts at one.
+    labels = Int.(records[1, :]) .+ 1
+    selected = Int[]
+    for label in 1:10
+        indices = shuffle(rng, findall(==(label), labels))
+        append!(selected, indices[1:per_class])
+    end
+    shuffle!(rng, selected)
+
+    blocks = reshape(records[2:end, selected], 2, 16, 2, 16, 3, :)
+    images = dropdims(mean(blocks; dims=(1, 3)); dims=(1, 3)) ./ 255.0
+    return images, labels[selected]
+end
+
+rng = Xoshiro(0x706c6170_706c6170_706c6170)
+train_paths = [joinpath(data_dir, "data_batch_$i.bin") for i in 1:5]
+x, y = load_images(rng, train_paths, 40)
+x_test, y_test = load_images(rng, [joinpath(data_dir, "test_batch.bin")], 50)
+
+channel_mean = mean(x; dims=(1, 2, 4))
+channel_std = std(x; dims=(1, 2, 4), corrected=false)
+x = (x .- channel_mean) ./ channel_std
+x_test = (x_test .- channel_mean) ./ channel_std
+```
+
+We use the training means and standard deviations to standardise both sets of images.
+
+## Define the model
+
+The network has two convolutional layers, global mean pooling, and a dense layer that outputs ten logits per image (cutting edge, I know).
+Lux takes the parameters and layer state as separate arguments.
+[`destructure`](https://fluxml.ai/Optimisers.jl/stable/) flattens the parameters from `Lux.setup` and gives us a function to rebuild them from a new vector.
+
+```julia
+net = Lux.Chain(;
+    conv1=Lux.Conv((3, 3), 3 => 4, tanh; stride=2),
+    conv2=Lux.Conv((3, 3), 4 => 8, tanh; stride=2),
+    pool=Lux.GlobalMeanPool(),
+    flatten=Lux.FlattenLayer(),
+    head=Lux.Dense(8 => 10),
+)
+ps, state = Lux.setup(rng, net)
+state = Lux.testmode(state)
+flat, rebuild = destructure(Lux.f64(ps); alias=true)
+```
+
+We use [`@iid`](@ref iid) to give each entry of the flat parameter vector a normal prior.
+With `alias=true`, the rebuilt arrays are views of that vector.
+We convert the parameter template to `Float64` once so it matches the images and the coordinates used by NUTS.
+We apply a softmax to each column of logits and pass the probabilities to `Categorical` in a [`@batch`](@ref batched) loop.
+
+```julia
+@wren function bayesian_cnn(x, y, net, state, rebuild, nparams)
+    @iid theta ~ Normal(0.0, 0.3) size=nparams
+    logits, _ = net(x, rebuild(theta), state)
+    probabilities = Lux.softmax(logits; dims=1)
+    @batch for i in eachindex(y)
+        @observe y[i] ~ Categorical(probabilities[:, i])
+    end
+end
+```
+
+## Check the prior
+
+Before fitting, let's see what the network predicts for the first training image under the prior.
+We draw from the prior with [`parameters`](@ref) and run each draw through the network.
+Any strong views the network has about frogs at this stage come courtesy of the prior.
+
+```julia
+model = bayesian_cnn(x, y, net, state, rebuild, length(flat))
+first_image = x[:, :, :, 1:1]
+prior_probs = stack(1:20) do _
+    draw = parameters(model, rng)
+    logits, _ = net(first_image, rebuild(draw[@vn(theta)]), state)
+    return vec(Lux.softmax(logits; dims=1))
+end
+
+(; classes=class_names, mean_probability=vec(mean(prior_probs; dims=2)))
+```
+
+## Sample from the posterior
+
+With `AutoReactant`, Wren uses `Reactant.@compile` for the log density and its gradient, including the calls to Lux.
+The sampler calls these compiled functions at each step.
+The first call compiles the model, so this is a perfectly respectable time to put the kettle on.
+Use `"gpu"` for a CUDA GPU, or set the backend to `"cpu"` to compile for the CPU.
+See [Working with Reactant](@ref reactant) for more about this backend.
+
+We run 1,000 warmup iterations and keep 1,000 draws per chain.
+
+```julia
+Reactant.set_default_backend("gpu")
+adtype = AutoReactant(AutoEnzyme(; mode=Reverse))
+warmup_stages = default_warmup_stages(;
+    init_steps=75,
+    middle_steps=25,
+    doubling_stages=5,
+    terminating_steps=150,
+)
+chain = nuts(rng, model, 1000, 2; adtype, warmup_stages, progress=false)
+(; divergences=sum(chain[:is_divergent]), max_depth_hits=sum(chain[:is_max_depth]))
+```
+
+Wren stores the sampler diagnostics in the chain alongside the draws.
+
+## Predict on the test set
+
+`parameters_at` recovers the model parameters for each draw so we can run Lux on the test images.
+The probability array has dimensions for classes, images, draws, and chains, in that order.
+
+```julia
+class_probs = stack(collect(parameters_at(chain))) do draw
+    logits, _ = net(x_test, rebuild(draw[@vn(theta)]), state)
+    return Lux.softmax(logits; dims=1)
+end
+
+mean_probs = dropdims(mean(class_probs; dims=(3, 4)); dims=(3, 4))
+predicted_class = argmax.(eachcol(mean_probs))
+correct = count(predicted_class .== y_test)
+
+first_class = predicted_class[1]
+first_class_draws = view(class_probs, first_class, 1, :, :)
+interval = quantile(vec(first_class_draws), [0.05, 0.95])
+(;
+    correct,
+    total=length(y_test),
+    first_prediction=class_names[first_class],
+    first_label=class_names[y_test[1]],
+    first_probability=mean_probs[first_class, 1],
+    first_probability_by_chain=vec(mean(first_class_draws; dims=1)),
+    interval,
+)
+```
+
+The result includes the mean probability by chain and a 90% interval across draws for the first prediction.
+
+## See which classes the model confuses
+
+The confusion matrix has true classes in rows and predictions in columns.
+The entry in row `cat`, column `dog` counts cats our model claims are dogs.
+
+```julia
+classes = eachindex(class_names)
+actual = classes .== y_test'
+predicted = classes .== predicted_class'
+confusion = actual * predicted'
+(; classes=class_names, confusion)
+```
