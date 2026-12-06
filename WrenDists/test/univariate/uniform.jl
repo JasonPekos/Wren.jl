@@ -1,5 +1,5 @@
 using WrenDists
-using WrenDists: logdensityof, test_dist, gradient_scenarios
+using WrenDists: logdensityof, test_dist, gradient_scenario
 import DifferentiationInterfaceTest
 using Distributions
 using ForwardDiff
@@ -22,8 +22,10 @@ test_dist(
     WrenDists.Uniform(1.0, 3.0),
     Distributions.Uniform(1.0, 3.0);
     plaice_zero_allocs=(from_vec, from_unconstrained_vec),
-    other_ad_scenarios=gradient_scenarios(
-        x -> logdensityof(WrenDists.Uniform(x[1], x[2]), 2.0),
-        [1.0, 3.0],
-    ),
+    other_ad_scenarios=[
+        gradient_scenario(
+            x -> logdensityof(WrenDists.Uniform(x[1], x[2]), 2.0),
+            [1.0, 3.0],
+        ),
+    ],
 )

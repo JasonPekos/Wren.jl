@@ -1,5 +1,5 @@
 using WrenDists
-using WrenDists: logdensityof, test_dist, gradient_scenarios
+using WrenDists: logdensityof, test_dist, gradient_scenario
 import DifferentiationInterfaceTest
 using Distributions
 using ForwardDiff
@@ -48,10 +48,12 @@ test_dist(
     WrenDists.LogNormal(0.5, 0.3),
     Distributions.LogNormal(0.5, 0.3);
     plaice_zero_allocs=(from_vec, from_unconstrained_vec),
-    other_ad_scenarios=gradient_scenarios(
-        x -> logdensityof(WrenDists.LogNormal(x[1], x[2]), 1.5),
-        [0.5, 0.3],
-    ),
+    other_ad_scenarios=[
+        gradient_scenario(
+            x -> logdensityof(WrenDists.LogNormal(x[1], x[2]), 1.5),
+            [0.5, 0.3],
+        ),
+    ],
 )
 
 test_dist(
@@ -60,13 +62,13 @@ test_dist(
     Distributions.product_distribution(
         Distributions.LogNormal.([0.1, 0.5, 1.0], [0.3, 0.7, 1.2]),
     );
-    other_ad_scenarios=vcat(
-        gradient_scenarios(
+    other_ad_scenarios=[
+        gradient_scenario(
             x -> logdensityof(WrenDists.BatchedLogNormal(x[1:3], x[4:6]), [1.5, 1.5, 1.5]),
             [0.1, 0.5, 1.0, 0.3, 0.7, 1.2],
         ),
-        gradient_scenarios(sum_lognormal, fill(0.7, 8)),
-    ),
+        gradient_scenario(sum_lognormal, fill(0.7, 8)),
+    ],
 )
 
 @testset "BatchedLogNormal sampling: $T" for T in (Float32, Float64, BigFloat)
@@ -99,13 +101,15 @@ test_dist(
     "BatchedLogNormal shared scale",
     WrenDists.BatchedLogNormal([0.1, 0.5, 1.0], Fill(0.7, 3)),
     Distributions.product_distribution(Distributions.LogNormal.([0.1, 0.5, 1.0], 0.7));
-    other_ad_scenarios=gradient_scenarios(
-        x -> logdensityof(
-            WrenDists.BatchedLogNormal(x[1:3], Fill(x[4], 3)),
-            [1.5, 2.0, 3.0],
+    other_ad_scenarios=[
+        gradient_scenario(
+            x -> logdensityof(
+                WrenDists.BatchedLogNormal(x[1:3], Fill(x[4], 3)),
+                [1.5, 2.0, 3.0],
+            ),
+            [0.1, 0.5, 1.0, 0.7],
         ),
-        [0.1, 0.5, 1.0, 0.7],
-    ),
+    ],
 )
 
 @testset "BatchedLogNormal Enzyme rule" begin

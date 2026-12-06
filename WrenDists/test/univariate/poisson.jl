@@ -1,5 +1,5 @@
 using WrenDists
-using WrenDists: logdensityof, test_dist, gradient_scenarios
+using WrenDists: logdensityof, test_dist, gradient_scenario
 import DifferentiationInterfaceTest
 using Distributions
 using ForwardDiff
@@ -23,10 +23,9 @@ test_dist(
     WrenDists.Poisson(7.0),
     Distributions.Poisson(7.0);
     plaice_zero_allocs=(from_vec, from_unconstrained_vec),
-    other_ad_scenarios=gradient_scenarios(
-        x -> logdensityof(WrenDists.Poisson(x[1]), 7),
-        [7.0],
-    ),
+    other_ad_scenarios=[
+        gradient_scenario(x -> logdensityof(WrenDists.Poisson(x[1]), 7), [7.0]),
+    ],
 )
 
 test_dist(
@@ -34,10 +33,9 @@ test_dist(
     WrenDists.Poisson{Int}(7.0),
     Distributions.Poisson(7.0);
     plaice_zero_allocs=(from_vec, from_unconstrained_vec),
-    other_ad_scenarios=gradient_scenarios(
-        x -> logdensityof(WrenDists.Poisson{Int}(x[1]), 7),
-        [7.0],
-    ),
+    other_ad_scenarios=[
+        gradient_scenario(x -> logdensityof(WrenDists.Poisson{Int}(x[1]), 7), [7.0]),
+    ],
 )
 
 test_dist(
@@ -45,10 +43,9 @@ test_dist(
     WrenDists.PoissonLog(log(7.0)),
     Distributions.Poisson(7.0);
     plaice_zero_allocs=(from_vec, from_unconstrained_vec),
-    other_ad_scenarios=gradient_scenarios(
-        x -> logdensityof(WrenDists.PoissonLog(x[1]), 7),
-        [log(7.0)],
-    ),
+    other_ad_scenarios=[
+        gradient_scenario(x -> logdensityof(WrenDists.PoissonLog(x[1]), 7), [log(7.0)]),
+    ],
 )
 
 test_dist(
@@ -56,42 +53,44 @@ test_dist(
     WrenDists.PoissonLog{Int}(log(7.0)),
     Distributions.Poisson(7.0);
     plaice_zero_allocs=(from_vec, from_unconstrained_vec),
-    other_ad_scenarios=gradient_scenarios(
-        x -> logdensityof(WrenDists.PoissonLog{Int}(x[1]), 7),
-        [log(7.0)],
-    ),
+    other_ad_scenarios=[
+        gradient_scenario(
+            x -> logdensityof(WrenDists.PoissonLog{Int}(x[1]), 7),
+            [log(7.0)],
+        ),
+    ],
 )
 
 test_dist(
     "BatchedPoisson",
     WrenDists.BatchedPoisson([1.0, 3.0, 7.0]),
     Distributions.product_distribution(Distributions.Poisson.([1.0, 3.0, 7.0]));
-    other_ad_scenarios=vcat(
-        gradient_scenarios(
+    other_ad_scenarios=[
+        gradient_scenario(
             x -> logdensityof(WrenDists.BatchedPoisson(x), [1.0, 2.0, 8.0]),
             [1.0, 3.0, 7.0],
         ),
-        gradient_scenarios(
+        gradient_scenario(
             x -> logdensityof(WrenDists.BatchedPoisson(x), [0.0, 0.0]),
             [0.0, 1.0],
         ),
-    ),
+    ],
 )
 
 test_dist(
     "BatchedPoissonLog",
     WrenDists.BatchedPoissonLog(log.([1.0, 3.0, 7.0])),
     Distributions.product_distribution(Distributions.Poisson.([1.0, 3.0, 7.0]));
-    other_ad_scenarios=vcat(
-        gradient_scenarios(
+    other_ad_scenarios=[
+        gradient_scenario(
             x -> logdensityof(WrenDists.BatchedPoissonLog(x), [1.0, 2.0, 8.0]),
             log.([1.0, 3.0, 7.0]),
         ),
-        gradient_scenarios(
+        gradient_scenario(
             x -> logdensityof(WrenDists.BatchedPoissonLog(x), [0.0, 0.0]),
             [-Inf, 0.0],
         ),
-    ),
+    ],
 )
 
 @testset "(Batched)Poisson(Log) rand output type" begin

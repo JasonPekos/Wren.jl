@@ -1,5 +1,5 @@
 using WrenDists
-using WrenDists: logdensityof, test_dist, gradient_scenarios
+using WrenDists: logdensityof, test_dist, gradient_scenario
 import DifferentiationInterfaceTest
 using Distributions
 using ForwardDiff
@@ -31,10 +31,9 @@ test_dist(
     WrenDists.Beta(2.0, 3.0),
     Distributions.Beta(2.0, 3.0);
     plaice_zero_allocs=(from_vec, from_unconstrained_vec),
-    other_ad_scenarios=gradient_scenarios(
-        x -> logdensityof(WrenDists.Beta(x[1], x[2]), 0.5),
-        [2.0, 3.0],
-    ),
+    other_ad_scenarios=[
+        gradient_scenario(x -> logdensityof(WrenDists.Beta(x[1], x[2]), 0.5), [2.0, 3.0]),
+    ],
 )
 
 # Additional parameter combos
@@ -42,20 +41,18 @@ test_dist(
     "Beta(0.5,0.5)",
     WrenDists.Beta(0.5, 0.5),
     Distributions.Beta(0.5, 0.5);
-    other_ad_scenarios=gradient_scenarios(
-        x -> logdensityof(WrenDists.Beta(x[1], x[2]), 0.5),
-        [0.5, 0.5],
-    ),
+    other_ad_scenarios=[
+        gradient_scenario(x -> logdensityof(WrenDists.Beta(x[1], x[2]), 0.5), [0.5, 0.5]),
+    ],
 )
 test_dist(
     "Beta(1,1)",
     WrenDists.Beta(1.0, 1.0),
     Distributions.Beta(1.0, 1.0);
     # α != 1 to avoid xlogy(0, x) gradient disagreement across AD backends
-    other_ad_scenarios=gradient_scenarios(
-        x -> logdensityof(WrenDists.Beta(x[1], x[2]), 0.5),
-        [1.5, 1.5],
-    ),
+    other_ad_scenarios=[
+        gradient_scenario(x -> logdensityof(WrenDists.Beta(x[1], x[2]), 0.5), [1.5, 1.5]),
+    ],
 )
 
 test_dist(
@@ -64,10 +61,12 @@ test_dist(
     Distributions.product_distribution(
         Distributions.Beta.([1.0, 1.5, 2.5], [0.5, 0.7, 0.9]),
     );
-    other_ad_scenarios=gradient_scenarios(
-        x -> logdensityof(WrenDists.BatchedBeta(x[1:3], x[4:6]), [0.5, 0.7, 0.9]),
-        [1.0, 1.5, 2.5, 0.5, 0.7, 0.9],
-    ),
+    other_ad_scenarios=[
+        gradient_scenario(
+            x -> logdensityof(WrenDists.BatchedBeta(x[1:3], x[4:6]), [0.5, 0.7, 0.9]),
+            [1.0, 1.5, 2.5, 0.5, 0.7, 0.9],
+        ),
+    ],
 )
 
 @testset "BatchedBeta gradients" begin

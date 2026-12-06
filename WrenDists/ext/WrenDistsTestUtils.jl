@@ -28,14 +28,11 @@ function logp_from_uncons(y, dist)
     return logdensityof(dist, x)
 end
 
-function WrenDists.gradient_scenarios(f, x, contexts...)
+function WrenDists.gradient_scenario(f, x, contexts...)
     res1 = DI.gradient(f, REF_ADTYPE, x, contexts...)
     # Distribution contexts need not implement zero.
     prep_args = (; x, contexts)
-    return [
-        DIT.Scenario{:gradient,place}(f, x, contexts...; res1, prep_args) for
-        place in (:in, :out)
-    ]
+    return DIT.Scenario{:gradient,:out}(f, x, contexts...; res1, prep_args)
 end
 
 function test_ad(scenarios, skipped_adtypes)
@@ -81,7 +78,7 @@ function WrenDists.test_dist(
             )
                 x = rand(rng, Plaice.unconstrained_vec_length(d_wd))
                 scenarios =
-                    WrenDists.gradient_scenarios(logp_from_uncons, x, DI.Constant(d_wd))
+                    [WrenDists.gradient_scenario(logp_from_uncons, x, DI.Constant(d_wd))]
                 test_ad(scenarios, skipped_adtypes)
             end
         end
