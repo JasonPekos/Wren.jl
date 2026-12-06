@@ -30,7 +30,10 @@ end
 
 function WrenDists.gradient_scenario(f, x, contexts...)
     res1 = DI.gradient(f, REF_ADTYPE, x, contexts...)
-    # Distribution contexts need not implement zero.
+    # Always pass the exact values of `x` and `contexts` as prep args. If we don't do this,
+    # DIT by default attempts to call `zero()` on the args before preparation, which fails
+    # for some of the things we pass (namely the distributions themselves).
+    # https://github.com/JuliaDiff/DifferentiationInterface.jl/issues/1069
     prep_args = (; x, contexts)
     return DIT.Scenario{:gradient,:out}(f, x, contexts...; res1, prep_args)
 end
