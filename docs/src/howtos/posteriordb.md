@@ -81,6 +81,15 @@ There are a few differences which we note here:
     Wren uses a more 'idiomatic' approach where each observation is a `Categorical`, which is also a lot faster.
     The log-density is the same.
 
+ 6. In the soil incubation model (`soil_incubation`), Stan solves the two-pool ODE numerically with `integrate_ode_rk45`.
+    The ODE is linear with constant coefficients, so Wren uses its exact closed-form solution instead.
+
+ 7. The Prophet model (`prophet`) only implements the linear trend, since that is what the PosteriorDB dataset uses.
+
+ 8. In the Imperial COVID-19 models (`covid19imperial_v2` and `covid19imperial_v3`), `mu` is constrained to be positive and has a `normal(3.28, kappa)` prior in Stan.
+    Stan doesn't normalise this prior for the truncation at zero, but Wren's `HalfNormal(3.28, kappa)` does, so the log-densities differ by `M * log(Φ(3.28 / kappa))`.
+    This depends on `kappa`, but is tiny unless `kappa` is large (it is smaller than `1e-9` for `kappa < 0.5`).
+
 ## Docstrings
 
 ```@docs; canonical=false

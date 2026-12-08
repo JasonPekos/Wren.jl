@@ -1,5 +1,5 @@
 # PosteriorDB: arma-arma11
-module ARMA11
+module ARMA
 
 using PosteriorDB
 using WrenCore: @wren
@@ -14,19 +14,16 @@ end
     mu ~ WD.Normal(0.0, 10.0)
     phi ~ WD.Normal(0.0, 2.0)
     theta ~ WD.Normal(0.0, 2.0)
-    # Stan's positive Cauchy factor differs by the constant log(2).
     sigma ~ WD.HalfCauchy(0.0, 2.5)
-    prediction = mu + phi * mu
-    predictions = Vector{typeof(prediction)}(undef, length(y))
-    predictions[1] = prediction
-    previous_error = y[1] - prediction
+    # nu[t] is the prediction for time t, assuming that the error before the first
+    # observation is zero.
+    nu = similar(y, typeof(mu + phi + theta))
+    nu[1] = mu + phi * mu
     for t in 2:length(y)
-        prediction = mu + phi * y[t-1] + theta * previous_error
-        predictions[t] = prediction
-        previous_error = y[t] - prediction
+        nu[t] = mu + phi * y[t-1] + theta * (y[t-1] - nu[t-1])
     end
     @batch for t in eachindex(y)
-        @observe y[t] ~ WD.Normal(predictions[t], sigma)
+        @observe y[t] ~ WD.Normal(nu[t], sigma)
     end
     return nothing
 end

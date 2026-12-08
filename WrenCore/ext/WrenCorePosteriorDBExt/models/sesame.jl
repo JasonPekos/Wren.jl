@@ -1,5 +1,5 @@
 # PosteriorDB: sesame_data-sesame_one_pred_a
-module SesameOnePred
+module Sesame
 
 using PosteriorDB
 using WrenCore: @wren
@@ -12,12 +12,9 @@ const data = let
     )
 end
 
-@wren function sesame_one_pred(encouraged, watched)
+@wren function sesame_one_pred_a(encouraged, watched)
     @iid beta ~ WD.Flat() size=2
-    log_sigma ~ WD.Flat()
-    sigma = exp(log_sigma)
-    # Temporary positive-flat scale transform pending #192.
-    @addloglikelihood log_sigma
+    sigma ~ WD.PositiveFlat()
     mu = beta[1] .+ beta[2] .* encouraged
     @batch for i in eachindex(watched)
         @observe watched[i] ~ WD.Normal(mu[i], sigma)
@@ -25,6 +22,6 @@ end
     return nothing
 end
 
-const model = sesame_one_pred(data["encouraged"], data["watched"])
+const model = sesame_one_pred_a(data["encouraged"], data["watched"])
 
 end

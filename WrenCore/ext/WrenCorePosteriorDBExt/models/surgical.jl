@@ -1,7 +1,8 @@
 # PosteriorDB: surgical_data-surgical_model
-module SurgicalModel
+module Surgical
 
 using PosteriorDB
+using LogExpFunctions: logistic
 using WrenCore: @wren
 using WrenDists: WrenDists as WD
 
@@ -15,8 +16,10 @@ end
 @wren function surgical_model(r, n)
     mu ~ WD.Normal(0.0, 1000.0)
     sigmasq ~ WD.InverseGamma(0.001, 0.001)
-    sigma = sqrt(sigmasq)
+    @track sigma = sqrt(sigmasq)
     @iid b ~ WD.Normal(mu, sigma) size=length(r)
+    @track p = logistic.(b)
+    @track pop_mean = logistic(mu)
     @batch for i in eachindex(r)
         @observe r[i] ~ WD.BinomialLogit(n[i], b[i])
     end

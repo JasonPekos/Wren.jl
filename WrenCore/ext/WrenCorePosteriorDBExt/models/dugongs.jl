@@ -2,6 +2,7 @@
 module Dugongs
 
 using PosteriorDB
+using LogExpFunctions: logit
 using WrenCore: @wren
 using WrenDists: WrenDists as WD
 
@@ -12,16 +13,16 @@ const data = let
     )
 end
 
-@wren function dugongs_model(x, y)
+@wren function dugongs_model(x, Y)
     alpha ~ WD.Normal(0.0, 1000.0)
     beta ~ WD.Normal(0.0, 1000.0)
     lambda ~ WD.Uniform(0.5, 1.0)
-    # Stan Gamma uses a rate; WrenDists Gamma uses a scale.
-    tau ~ WD.Gamma(0.0001, 10000.0)
-    sigma = inv(sqrt(tau))
-    mu = alpha .- beta .* (lambda .^ x)
-    @batch for i in eachindex(y)
-        @observe y[i] ~ WD.Normal(mu[i], sigma)
+    tau ~ WD.Gamma(0.0001, 1 / 0.0001)
+    @track sigma = 1 / sqrt(tau)
+    @track U3 = logit(lambda)
+    m = alpha .- beta .* lambda .^ x
+    @batch for i in eachindex(Y)
+        @observe Y[i] ~ WD.Normal(m[i], sigma)
     end
     return nothing
 end
