@@ -1,6 +1,6 @@
 # 0.2.8
 
-Implement 26 more PosteriorDB models, including time series, mixtures, Gaussian processes, regularised horseshoe regressions, and the Imperial COVID-19 model. (#199)
+Implement 15 more PosteriorDB models, including time series, mixtures, a hierarchical Gaussian process and regularised horseshoe regressions. (#199)
 
 # 0.2.7
 

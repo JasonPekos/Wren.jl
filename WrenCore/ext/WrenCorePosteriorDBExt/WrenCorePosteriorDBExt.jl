@@ -4,10 +4,7 @@ using WrenCore: WrenCore
 
 include("models/ark.jl")
 include("models/arma.jl")
-include("models/blr.jl")
-include("models/covid.jl")
 include("models/diamonds.jl")
-include("models/dugongs.jl")
 include("models/earnings.jl")
 include("models/eight_schools.jl")
 include("models/garch.jl")
@@ -20,7 +17,6 @@ include("models/kilpisjarvi.jl")
 include("models/lda.jl")
 include("models/logistic_rhs.jl")
 include("models/losscurve.jl")
-include("models/mcycle.jl")
 include("models/mesquite.jl")
 include("models/mh.jl")
 include("models/mixtures.jl")
@@ -31,24 +27,16 @@ include("models/prophet.jl")
 include("models/radon.jl")
 include("models/rates.jl")
 include("models/rats_model.jl")
+include("models/sblri_blr.jl")
 include("models/seeds.jl")
 include("models/sesame.jl")
-include("models/soil_carbon.jl")
-include("models/surgical.jl")
 include("models/wells.jl")
 
 # Maps PosteriorDB posterior names to the Wren models.
 const MODELS = Dict(
     "arK-arK" => ArK.model,
     "arma-arma11" => ARMA.model,
-    "sblrc-blr" => BLR.sblrc,
-    "sblri-blr" => BLR.sblri,
-    "ecdc0401-covid19imperial_v2" => CovidImperial.ecdc0401,
-    "ecdc0401-covid19imperial_v3" => CovidImperial.ecdc0401,
-    "ecdc0501-covid19imperial_v2" => CovidImperial.ecdc0501,
-    "ecdc0501-covid19imperial_v3" => CovidImperial.ecdc0501,
     "diamonds-diamonds" => Diamonds.model,
-    "dugongs_data-dugongs_model" => Dugongs.model,
     "earnings-earn_height" => Earnings.earn_height,
     "earnings-log10earn_height" => Earnings.log10earn_height,
     "earnings-logearn_height" => Earnings.logearn_height,
@@ -62,8 +50,7 @@ const MODELS = Dict(
     "GLM_Binomial_data-GLM_Binomial_model" => GLMBinomial.model,
     "GLM_Poisson_Data-GLM_Poisson_model" => GLMPoisson.model,
     "GLMM_Poisson_data-GLMM_Poisson_model" => GLMMPoisson.model,
-    "gp_pois_regr-gp_pois_regr" => GPRegr.gp_pois_regr,
-    "gp_pois_regr-gp_regr" => GPRegr.gp_regr,
+    "gp_pois_regr-gp_regr" => GPRegr.model,
     "kidiq-kidscore_interaction" => Kidscore.interaction,
     "kidiq-kidscore_momhs" => Kidscore.momhs,
     "kidiq-kidscore_momhsiq" => Kidscore.momhsiq,
@@ -82,8 +69,6 @@ const MODELS = Dict(
     "ovarian-logistic_regression_rhs" => LogisticRHS.ovarian,
     "prostate-logistic_regression_rhs" => LogisticRHS.prostate,
     "loss_curves-losscurve_sislob" => LossCurve.model,
-    "mcycle_gp-accel_gp" => Mcycle.gp,
-    "mcycle_splines-accel_splines" => Mcycle.splines,
     "mesquite-logmesquite" => Mesquite.logmesquite,
     "mesquite-logmesquite_logva" => Mesquite.logmesquite_logva,
     "mesquite-logmesquite_logvas" => Mesquite.logmesquite_logvas,
@@ -152,12 +137,11 @@ const MODELS = Dict(
     "Rate_4_data-Rate_4_model" => Rates.rate4,
     "Rate_5_data-Rate_5_model" => Rates.rate5,
     "rats_data-rats_model" => RatsModel.model,
+    "sblri-blr" => SblriBLR.model,
     "seeds_data-seeds_centered_model" => Seeds.seeds_centered,
     "seeds_data-seeds_model" => Seeds.seeds,
     "seeds_data-seeds_stanified_model" => Seeds.seeds_stanified,
     "sesame_data-sesame_one_pred_a" => Sesame.model,
-    "soil_carbon-soil_incubation" => SoilCarbon.model,
-    "surgical_data-surgical_model" => Surgical.model,
     "wells_data-wells_daae_c_model" => Wells.daae_c_model,
     "wells_data-wells_dae_c_model" => Wells.dae_c_model,
     "wells_data-wells_dae_inter_model" => Wells.dae_inter_model,

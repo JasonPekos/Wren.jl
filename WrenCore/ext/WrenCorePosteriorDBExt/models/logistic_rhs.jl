@@ -3,7 +3,7 @@
 module LogisticRHS
 
 using PosteriorDB
-using WrenCore: @wren
+using WrenCore: @wren, logdensityof
 using WrenDists: WrenDists as WD
 
 load_data(name) = PosteriorDB.load(
@@ -34,6 +34,7 @@ load_data(name) = PosteriorDB.load(
     @batch for i in eachindex(y)
         @observe y[i] ~ WD.BernoulliLogit(f[i])
     end
+    @track log_lik = logdensityof.(WD.BernoulliLogit.(f), y)
     return nothing
 end
 
