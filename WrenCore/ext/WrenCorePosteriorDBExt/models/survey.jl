@@ -16,11 +16,13 @@ end
 
 @wren function survey_model(k, nmax)
     theta ~ WD.Uniform(0.0, 1.0)
-    # lp_parts[n] is the log-probability of n people and the observed returns k. It is -Inf
-    # for n < maximum(k).
-    lp_returns = logdensityof.(WD.Binomial.((1:nmax)', theta), k)
-    @track lp_parts = log(1 / nmax) .+ vec(sum(lp_returns; dims=1))
-    @addloglikelihood logsumexp(lp_parts)
+    # Only n >= maximum(k) people could have produced the returns k.
+    ns = maximum(k):nmax
+    lp_returns = logdensityof.(WD.Binomial.(ns', theta), k)
+    lp_possible = log(1 / nmax) .+ vec(sum(lp_returns; dims=1))
+    @addloglikelihood logsumexp(lp_possible)
+    # lp_parts[n] is the log-probability of n people and the observed returns k.
+    @track lp_parts = [fill(-Inf, first(ns) - 1); lp_possible]
     @track prob_n = softmax(lp_parts)
     return nothing
 end
