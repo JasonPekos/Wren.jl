@@ -34,9 +34,7 @@ include("models/iohmm_reg.jl")
 include("models/irt_2pl.jl")
 include("models/kidscore.jl")
 include("models/kilpisjarvi.jl")
-include("models/lda_pride_prejudice.jl")
-include("models/lda_three_docs.jl")
-include("models/lda_three_men.jl")
+include("models/lda.jl")
 include("models/lsat.jl")
 include("models/mesquite.jl")
 include("models/mh.jl")
@@ -44,7 +42,7 @@ include("models/mnist_rbm10.jl")
 include("models/nes.jl")
 include("models/nes_logit.jl")
 include("models/pilots.jl")
-include("models/radon_pooled.jl")
+include("models/radon.jl")
 include("models/rates.jl")
 include("models/rats_model.jl")
 include("models/sat_2pl.jl")
@@ -95,6 +93,12 @@ const MODELS = Dict(
     "kidiq_with_mom_work-kidscore_interaction_z" => Kidscore.interaction_z,
     "kidiq_with_mom_work-kidscore_mom_work" => Kidscore.mom_work,
     "kilpisjarvi_mod-kilpisjarvi" => Kilpisjarvi.model,
+    "prideprejudice_chapter-ldaK5" => LDA.prideprejudice_chapter,
+    "prideprejudice_paragraph-ldaK5" => LDA.prideprejudice_paragraph,
+    "three_docs1200-ldaK2" => LDA.three_docs1200,
+    "three_men1-ldaK2" => LDA.three_men1,
+    "three_men2-ldaK2" => LDA.three_men2,
+    "three_men3-ldaK2" => LDA.three_men3,
     "lsat_data-lsat_model" => LSAT.model,
     "M0_data-M0_model" => CaptureM0.model,
     "Mb_data-Mb_model" => CaptureMb.model,
@@ -119,10 +123,46 @@ const MODELS = Dict(
     "nes2000-nes" => NES.nes2000,
     "nes_logit_data-nes_logit_model" => NESLogit.model,
     "pilots-pilots" => Pilots.model,
-    "prideprejudice_chapter-ldaK5" => LDAPridePrejudice.chapter,
-    "prideprejudice_paragraph-ldaK5" => LDAPridePrejudice.paragraph,
-    "radon_all-radon_pooled" => RadonPooled.radon_all,
-    "radon_mn-radon_pooled" => RadonPooled.radon_mn,
+    "radon_all-radon_county_intercept" => Radon.All.county_intercept,
+    "radon_all-radon_hierarchical_intercept_centered" =>
+        Radon.All.hierarchical_intercept_centered,
+    "radon_all-radon_hierarchical_intercept_noncentered" =>
+        Radon.All.hierarchical_intercept_noncentered,
+    "radon_all-radon_partially_pooled_centered" => Radon.All.partially_pooled_centered,
+    "radon_all-radon_partially_pooled_noncentered" =>
+        Radon.All.partially_pooled_noncentered,
+    "radon_all-radon_pooled" => Radon.All.pooled,
+    "radon_all-radon_variable_intercept_centered" =>
+        Radon.All.variable_intercept_centered,
+    "radon_all-radon_variable_intercept_noncentered" =>
+        Radon.All.variable_intercept_noncentered,
+    "radon_all-radon_variable_intercept_slope_centered" =>
+        Radon.All.variable_intercept_slope_centered,
+    "radon_all-radon_variable_intercept_slope_noncentered" =>
+        Radon.All.variable_intercept_slope_noncentered,
+    "radon_all-radon_variable_slope_centered" => Radon.All.variable_slope_centered,
+    "radon_all-radon_variable_slope_noncentered" =>
+        Radon.All.variable_slope_noncentered,
+    "radon_mn-radon_county_intercept" => Radon.MN.county_intercept,
+    "radon_mn-radon_hierarchical_intercept_centered" =>
+        Radon.MN.hierarchical_intercept_centered,
+    "radon_mn-radon_hierarchical_intercept_noncentered" =>
+        Radon.MN.hierarchical_intercept_noncentered,
+    "radon_mn-radon_partially_pooled_centered" => Radon.MN.partially_pooled_centered,
+    "radon_mn-radon_partially_pooled_noncentered" =>
+        Radon.MN.partially_pooled_noncentered,
+    "radon_mn-radon_pooled" => Radon.MN.pooled,
+    "radon_mn-radon_variable_intercept_centered" =>
+        Radon.MN.variable_intercept_centered,
+    "radon_mn-radon_variable_intercept_noncentered" =>
+        Radon.MN.variable_intercept_noncentered,
+    "radon_mn-radon_variable_intercept_slope_centered" =>
+        Radon.MN.variable_intercept_slope_centered,
+    "radon_mn-radon_variable_intercept_slope_noncentered" =>
+        Radon.MN.variable_intercept_slope_noncentered,
+    "radon_mn-radon_variable_slope_centered" => Radon.MN.variable_slope_centered,
+    "radon_mn-radon_variable_slope_noncentered" => Radon.MN.variable_slope_noncentered,
+    "radon_mod-radon_county" => Radon.county_mod,
     "Rate_1_data-Rate_1_model" => Rates.rate1,
     "Rate_2_data-Rate_2_model" => Rates.rate2,
     "Rate_3_data-Rate_3_model" => Rates.rate3,
@@ -133,10 +173,6 @@ const MODELS = Dict(
     "sblri-blr" => SblriBLR.model,
     "science_irt-grsm_latent_reg_irt" => ScienceGRSM.model,
     "Survey_data-Survey_model" => Survey.model,
-    "three_docs1200-ldaK2" => LDAThreeDocs.model,
-    "three_men1-ldaK2" => LDAThreeMen.case1,
-    "three_men2-ldaK2" => LDAThreeMen.case2,
-    "three_men3-ldaK2" => LDAThreeMen.case3,
     "timssAusTwn_irt-gpcm_latent_reg_irt" => TIMSSGPCM.model,
     "traffic_accident_nyc-bym2_offset_only" => TrafficBYM2.model,
     "wells_data-wells_daae_c_model" => Wells.daae_c_model,
