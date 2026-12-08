@@ -4,14 +4,21 @@ using WrenCore: WrenCore
 
 include("models/ark.jl")
 include("models/arma.jl")
+include("models/bones.jl")
+include("models/butterfly.jl")
+include("models/capture.jl")
 include("models/diamonds.jl")
+include("models/dogs.jl")
 include("models/earnings.jl")
 include("models/eight_schools.jl")
+include("models/election88.jl")
 include("models/garch.jl")
 include("models/glm_binomial.jl")
 include("models/glm_poisson.jl")
+include("models/glmm1.jl")
 include("models/glmm_poisson.jl")
 include("models/gp_regr.jl")
+include("models/irt.jl")
 include("models/kidscore.jl")
 include("models/kilpisjarvi.jl")
 include("models/lda.jl")
@@ -20,7 +27,9 @@ include("models/losscurve.jl")
 include("models/mesquite.jl")
 include("models/mh.jl")
 include("models/mixtures.jl")
+include("models/mnist.jl")
 include("models/nes.jl")
+include("models/nes_logit.jl")
 include("models/pilots.jl")
 include("models/presidential_gp.jl")
 include("models/prophet.jl")
@@ -30,13 +39,24 @@ include("models/rats_model.jl")
 include("models/sblri_blr.jl")
 include("models/seeds.jl")
 include("models/sesame.jl")
+include("models/survey.jl")
 include("models/wells.jl")
 
 # Maps PosteriorDB posterior names to the Wren models.
 const MODELS = Dict(
     "arK-arK" => ArK.model,
     "arma-arma11" => ARMA.model,
+    "bones_data-bones_model" => Bones.model,
+    "butterfly-multi_occupancy" => Butterfly.model,
+    "M0_data-M0_model" => Capture.m0,
+    "Mb_data-Mb_model" => Capture.mb,
+    "Mt_data-Mt_model" => Capture.mt,
+    "Mth_data-Mth_model" => Capture.mth,
+    "Mtbh_data-Mtbh_model" => Capture.mtbh,
     "diamonds-diamonds" => Diamonds.model,
+    "dogs-dogs" => Dogs.dogs,
+    "dogs-dogs_hierarchical" => Dogs.dogs_hierarchical,
+    "dogs-dogs_log" => Dogs.dogs_log,
     "earnings-earn_height" => Earnings.earn_height,
     "earnings-log10earn_height" => Earnings.log10earn_height,
     "earnings-logearn_height" => Earnings.logearn_height,
@@ -46,11 +66,15 @@ const MODELS = Dict(
     "earnings-logearn_logheight_male" => Earnings.logearn_logheight_male,
     "eight_schools-eight_schools_centered" => EightSchools.centered,
     "eight_schools-eight_schools_noncentered" => EightSchools.noncentered,
+    "election88-election88_full" => Election88.model,
     "garch-garch11" => Garch.model,
     "GLM_Binomial_data-GLM_Binomial_model" => GLMBinomial.model,
     "GLM_Poisson_Data-GLM_Poisson_model" => GLMPoisson.model,
+    "GLMM_data-GLMM1_model" => GLMM1.model,
     "GLMM_Poisson_data-GLMM_Poisson_model" => GLMMPoisson.model,
     "gp_pois_regr-gp_regr" => GPRegr.model,
+    "irt_2pl-irt_2pl" => IRT.irt_2pl,
+    "lsat_data-lsat_model" => IRT.lsat,
     "kidiq-kidscore_interaction" => Kidscore.interaction,
     "kidiq-kidscore_momhs" => Kidscore.momhs,
     "kidiq-kidscore_momhsiq" => Kidscore.momhsiq,
@@ -80,6 +104,7 @@ const MODELS = Dict(
         Mixtures.low_dim_gauss_mix_collapse,
     "normal_2-normal_mixture" => Mixtures.normal_2,
     "normal_5-normal_mixture_k" => Mixtures.normal_5,
+    "mnist_100-nn_rbm1bJ10" => MNIST.model,
     "nes1972-nes" => NES.nes1972,
     "nes1976-nes" => NES.nes1976,
     "nes1980-nes" => NES.nes1980,
@@ -88,6 +113,7 @@ const MODELS = Dict(
     "nes1992-nes" => NES.nes1992,
     "nes1996-nes" => NES.nes1996,
     "nes2000-nes" => NES.nes2000,
+    "nes_logit_data-nes_logit_model" => NESLogit.model,
     "pilots-pilots" => Pilots.model,
     "state_wide_presidential_votes-hierarchical_gp" => PresidentialGP.model,
     "rstan_downloads-prophet" => Prophet.model,
@@ -142,6 +168,7 @@ const MODELS = Dict(
     "seeds_data-seeds_model" => Seeds.seeds,
     "seeds_data-seeds_stanified_model" => Seeds.seeds_stanified,
     "sesame_data-sesame_one_pred_a" => Sesame.model,
+    "Survey_data-Survey_model" => Survey.model,
     "wells_data-wells_daae_c_model" => Wells.daae_c_model,
     "wells_data-wells_dae_c_model" => Wells.dae_c_model,
     "wells_data-wells_dae_inter_model" => Wells.dae_inter_model,

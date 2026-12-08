@@ -1,5 +1,7 @@
 # 0.2.8
 
+Implement 17 more PosteriorDB models: capture-recapture, dogs, item-response, occupancy and neural-network models, among others. (#198)
+
 Implement 15 more PosteriorDB models, including time series, mixtures, a hierarchical Gaussian process and regularised horseshoe regressions. (#199)
 
 # 0.2.7
