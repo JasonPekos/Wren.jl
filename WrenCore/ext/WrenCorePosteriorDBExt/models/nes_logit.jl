@@ -12,16 +12,16 @@ const data = let
     )
 end
 
-@wren function nes_logit(income, vote)
+@wren function nes_logit_model(income, vote)
     alpha ~ WD.Flat()
-    @iid beta ~ WD.Flat() size=1
-    eta = alpha .+ beta[1] .* income
+    beta ~ WD.Flat()
+    logit_p = alpha .+ beta .* income
     @batch for i in eachindex(vote)
-        @observe vote[i] ~ WD.BernoulliLogit(eta[i])
+        @observe vote[i] ~ WD.BernoulliLogit(logit_p[i])
     end
     return nothing
 end
 
-const model = nes_logit(data["income"], data["vote"])
+const model = nes_logit_model(data["income"], data["vote"])
 
 end

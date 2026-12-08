@@ -73,13 +73,17 @@ There are a few differences which we note here:
     For example, where Stan uses a flat constrained prior Wren sometimes uses `Uniform`, which adds a constant log-density of `-log(upper - lower)`.
     Wren's `HalfNormal` and `HalfCauchy` distributions also include a constant normalisation term which Stan drops.
 
- 3. `Mh` is somewhat rewritten in order to make use of the batching in Wren; it has the same log-density but is expressed quite differently.
+ 3. The capture-recapture models (`Mh`, `M0`, `Mb`, `Mt`, `Mth` and `Mtbh`) and the butterfly occupancy model are somewhat rewritten in order to make use of the batching in Wren: the observations of detected individuals are batched, and only the mixture likelihood of undetected individuals is added manually.
+    They have the same log-density but are expressed quite differently.
 
  4. In the `Rates` models we replace `Beta(1, 1)` with `Uniform(0, 1)` which is the same distribution but has a cheaper log-density evaluation.
 
  5. In the LDA models (`ldaK2` and `ldaK5`), the Stan model has a manual likelihood which loops over words and topics with `log_sum_exp`.
     Wren uses a more 'idiomatic' approach where each observation is a `Categorical`, which is also a lot faster.
     The log-density is the same.
+
+ 6. Stan's `lkj_corr_cholesky(eta)` prior on a 2×2 correlation matrix is equivalent to `(rho + 1) / 2 ~ Beta(eta, eta)` on its correlation `rho`, and Wren uses the latter (in `dogs_nonhierarchical` and `sat-hier_2pl`).
+    Several item-response models (`bones`, and the rating scale and partial credit models) are also written with `Categorical` observations, in the same way as the LDA models.
 
 ## Docstrings
 

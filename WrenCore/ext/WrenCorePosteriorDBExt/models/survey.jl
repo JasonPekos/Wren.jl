@@ -1,10 +1,13 @@
 # PosteriorDB: Survey_data-Survey_model
+#
+# Each of the `m` surveys was returned by `k[i]` of the `n` people, where `n` is unknown
+# and uniform on `1:nmax`. The likelihood marginalises over `n`.
 module Survey
 
 using PosteriorDB
+using LogExpFunctions: logsumexp, softmax
 using WrenCore: @wren, logdensityof
 using WrenDists: WrenDists as WD
-using ..LogAddExp: logaddexp
 
 const data = let
     pdb = PosteriorDB.database()
@@ -13,18 +16,14 @@ const data = let
     )
 end
 
-function survey_mixture_logp(theta, k, nmax)
-    nmin = maximum(k)
-    parts = [
-        sum(logdensityof(WD.Binomial(n, theta), ki) for ki in k) - log(nmax) for
-        n in nmin:nmax
-    ]
-    return reduce(logaddexp, parts)
-end
-
 @wren function survey_model(k, nmax)
     theta ~ WD.Uniform(0.0, 1.0)
-    @addloglikelihood survey_mixture_logp(theta, k, nmax)
+    # lp_parts[n] is the log-probability of n people and the observed returns k. It is -Inf
+    # for n < maximum(k).
+    lp_returns = logdensityof.(WD.Binomial.((1:nmax)', theta), k)
+    @track lp_parts = log(1 / nmax) .+ vec(sum(lp_returns; dims=1))
+    @addloglikelihood logsumexp(lp_parts)
+    @track prob_n = softmax(lp_parts)
     return nothing
 end
 
