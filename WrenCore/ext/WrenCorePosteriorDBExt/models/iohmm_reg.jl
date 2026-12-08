@@ -1,18 +1,6 @@
 # PosteriorDB: iohmm_reg_simulated-iohmm_reg
-#
-# An input-output hidden Markov model with K states: the transition probabilities and the
-# emission means are linear regressions on the input `u[t, :]`. The likelihood is computed
-# with the forward algorithm, marginalising over the hidden states.
-#
-# The forward step in the Stan source uses the transition probability `logA[t][i]` of the
-# *previous* state `i`, whichever state `j` comes next:
-#
-#     accumulator[i] = logalpha[t - 1, i] + logA[t][i] + logoblik[t][j];
-#
-# We follow the Stan source as written.
-#
-# Deviations: the generated quantities (forward-backward smoothing, Viterbi decoding and
-# posterior predictive draws) are not included.
+# Like the Stan source, the forward algorithm uses `logA[t, i]` for every transition out of
+# state `i`, whichever state comes next.
 module IOHMMReg
 
 using PosteriorDB

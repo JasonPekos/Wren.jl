@@ -1,7 +1,5 @@
-# PosteriorDB: Survey_data-Survey_model
-#
-# Each of the `m` surveys was returned by `k[i]` of the `n` people, where `n` is unknown
-# and uniform on `1:nmax`. The likelihood marginalises over `n`.
+# PosteriorDB: Survey_data-Survey_model. The number of people `n` is unknown and uniform on
+# `1:nmax`, so the likelihood marginalises over it.
 module Survey
 
 using PosteriorDB

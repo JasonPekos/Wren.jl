@@ -1,8 +1,6 @@
 # PosteriorDB: bones_data-bones_model
-#
-# Deviations: Stan skips missing grades (`grade[i, j] == -1`) inside its loop. We drop them
-# at model construction time, and observe each remaining grade as `Categorical`, with the
-# category probabilities computed in a numerically stable way. The log-density is the same.
+# Deviations: missing grades (`-1`) are dropped at model construction time rather than
+# skipped inside the model loop.
 module Bones
 
 using PosteriorDB
@@ -21,10 +19,9 @@ end
     @iid theta ~ WD.Normal(0.0, 36.0) size=nChild
     for n in eachindex(grade)
         j = ind[n]
-        # Q[k] = logistic(eta[k]) is the probability that the grade is greater than k, so the
-        # probability of grade k is Q[k - 1] - Q[k]. In the middle categories we compute
-        # this as logistic(eta[k - 1]) * logistic(-eta[k]) * (1 - exp(eta[k] - eta[k - 1])),
-        # because the subtraction loses all precision when both are close to 1.
+        # Q[k] is the probability that the grade is greater than k. The middle categories'
+        # probabilities Q[k - 1] - Q[k] are computed without the subtraction, which loses
+        # precision when both are close to 1.
         eta = delta[j] .* (theta[child[n]] .- gamma[j, 1:(ncat[j]-1)])
         Q = logistic.(eta)
         Q_complement = logistic.(.-eta)

@@ -1,16 +1,7 @@
 # PosteriorDB: M0_data-M0_model, Mb_data-Mb_model, Mt_data-Mt_model, Mth_data-Mth_model and
-# Mtbh_data-Mtbh_model, the capture-recapture models from Kéry & Schaub's Bayesian
-# Population Analysis. (Mh_data-Mh_model, which uses capture counts, is in mh.jl.)
-#
-# Each dataset is a capture-history matrix `y` (individuals × occasions), augmented with
-# all-zero rows for individuals that might exist but were never caught. Every individual is
-# present with probability `omega`.
-#
-# Deviations: like Mh, detected and undetected individuals are split at model construction
-# time. Detected individuals are known to be present, so their capture histories are
-# observed directly. Undetected individuals were either present but never caught, or
-# absent; their mixture likelihood is added with `@addloglikelihood`. The log-density is the
-# same as in Stan.
+# Mtbh_data-Mtbh_model. (Mh_data-Mh_model is in mh.jl.)
+# Deviations: like Mh, detected/undetected partitioning is done at model construction time
+# rather than inside the model loop.
 module Capture
 
 using PosteriorDB

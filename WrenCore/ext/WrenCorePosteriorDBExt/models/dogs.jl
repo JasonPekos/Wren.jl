@@ -1,16 +1,8 @@
 # PosteriorDB: dogs-dogs, dogs-dogs_hierarchical, dogs-dogs_log and
 # dogs-dogs_nonhierarchical. All four use the same dataset: `y[j, t]` is 1 if dog `j` was
-# shocked on trial `t` (i.e. failed to avoid the shock), and 0 otherwise.
-#
-# Deviations:
-#
-#  - dogs_log: Stan declares `beta` unconstrained and gives it `uniform(-100, 0)` and
-#    `uniform(0, 100)` priors. We give the two elements bounded `Uniform` priors instead,
-#    which has the same posterior.
-#
-#  - dogs_nonhierarchical: Stan's `L_logit_ab ~ lkj_corr_cholesky(2)` is a prior on a 2×2
-#    correlation matrix, which is equivalent to `(rho + 1) / 2 ~ Beta(2, 2)` on the
-#    correlation `rho`. We use the latter.
+# shocked on trial `t`.
+# Deviations: dogs_nonhierarchical's `lkj_corr_cholesky(2)` prior on a 2×2 correlation
+# matrix is written as the equivalent `Beta(2, 2)` prior on `(rho + 1) / 2`.
 module Dogs
 
 using PosteriorDB

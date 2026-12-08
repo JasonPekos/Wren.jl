@@ -1,22 +1,9 @@
-# PosteriorDB: item-response models.
-#
-#  - irt_2pl-irt_2pl: two-parameter logistic model.
-#  - sat-hier_2pl: two-parameter logistic model with correlated item parameters.
-#  - fims_Aus_Jpn_irt-2pl_latent_reg_irt, science_irt-grsm_latent_reg_irt and
-#    timssAusTwn_irt-gpcm_latent_reg_irt: latent regression models (two-parameter
-#    logistic, generalised rating scale and generalised partial credit respectively), where
-#    the abilities are regressed on person covariates.
-#  - lsat_data-lsat_model: one-parameter (Rasch) model.
-#
-# Deviations:
-#
-#  - sat-hier_2pl: Stan's `L_Omega ~ lkj_corr_cholesky(4)` is a prior on a 2×2 correlation
-#    matrix, which is equivalent to `(rho + 1) / 2 ~ Beta(4, 4)` on the correlation `rho`.
-#    We use the latter. The item parameters `xi1` and `xi2` are combined into a 2×I matrix
-#    `xi`.
-#
-#  - The latent regression models: the polytomous responses `y` are in `0:m` in Stan, but are
-#    shifted to `1:(m + 1)` here so that they can be observed as `Categorical`.
+# PosteriorDB: irt_2pl-irt_2pl, sat-hier_2pl, lsat_data-lsat_model, and the latent
+# regression models fims_Aus_Jpn_irt-2pl_latent_reg_irt, science_irt-grsm_latent_reg_irt
+# and timssAusTwn_irt-gpcm_latent_reg_irt.
+# Deviations: sat-hier_2pl's `lkj_corr_cholesky(4)` prior is written as the equivalent
+# `Beta(4, 4)` prior on `(rho + 1) / 2`. The latent regression models' responses are shifted
+# from `0:m` to `1:(m + 1)` so that they can be observed as `Categorical`.
 module IRT
 
 using PosteriorDB
@@ -50,9 +37,8 @@ end
     @iid theta ~ WD.Normal(0.0, 1.0) size=J
     mu1 ~ WD.Normal(0.0, 1.0)
     mu2 ~ WD.Normal(0.0, 5.0)
-    # Stan's `exponential(0.1)` is parameterised by rate.
-    tau1 ~ WD.Exponential(10.0)
-    tau2 ~ WD.Exponential(10.0)
+    tau1 ~ WD.Exponential(1 / 0.1)
+    tau2 ~ WD.Exponential(1 / 0.1)
     rho_unit ~ WD.Beta(4.0, 4.0)
     @track rho = 2 * rho_unit - 1
     # diag_pre_multiply(tau, L_Omega)
@@ -70,15 +56,10 @@ end
     return nothing
 end
 
-# The latent regression models centre the person covariates (except for the intercept in
-# the first column) and divide them by twice their standard deviation. The Stan source
-# intends to divide a binary covariate by its range instead, but counts the binary rows as
-#
-#     minmax_count = minmax_count + W[j, k] == min_w || W[j, k] == max_w;
-#
-# which parses as `(minmax_count + W[j, k] == min_w) || (W[j, k] == max_w)`. That is never
-# `rows(W)`, so every covariate is in fact divided by `2 * sd`. We follow the Stan source as
-# written.
+# The latent regression models centre the person covariates (except the intercept) and
+# divide them by twice their standard deviation. The Stan source means to divide binary
+# covariates by their range instead, but an operator precedence bug stops it; we match
+# what it actually does.
 function covariate_scales(W)
     return [k == 1 ? 1.0 : 2 * std(W[:, k]) for k in axes(W, 2)]
 end

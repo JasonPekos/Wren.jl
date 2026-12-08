@@ -1,10 +1,4 @@
-# PosteriorDB: mnist_100-nn_rbm1bJ10
-#
-# A neural network with one hidden layer of J = 10 tanh units, classifying 100 MNIST digits
-# into K = 10 categories.
-#
-# Deviations: Stan uses `categorical_logit`; we use `Categorical` with the softmax of the
-# logits.
+# PosteriorDB: mnist_100-nn_rbm1bJ10, a neural network with one hidden layer of tanh units.
 module MNIST
 
 using PosteriorDB

@@ -1,19 +1,6 @@
 # PosteriorDB: butterfly-multi_occupancy
-#
-# A multi-species occupancy model. `X[i, j]` is the number of visits (out of `K`) on which
-# observed species `i` was detected at site `j`. The superpopulation has `S` species, of
-# which `n` were observed.
-#
-# Deviations:
-#
-#  - Stan's `(rho_uv + 1) / 2 ~ beta(2, 2)` on `rho_uv ∈ (-1, 1)` is written as a Beta prior
-#    on `rho_unit = (rho_uv + 1) / 2`. The species effects `uv1` and `uv2` are combined into
-#    a 2×S matrix `uv`.
-#
-#  - Like Mh, the detections are observed directly, and the remaining terms (species
-#    availability, occupancy of sites with detections, and the mixtures for sites and
-#    species without detections) are added with `@addloglikelihood`. The log-density is the
-#    same as in Stan.
+# Deviations: like Mh, the detections are observed directly and the remaining terms are
+# added with `@addloglikelihood`. `uv1` and `uv2` are combined into a 2×S matrix `uv`.
 module Butterfly
 
 using PosteriorDB
