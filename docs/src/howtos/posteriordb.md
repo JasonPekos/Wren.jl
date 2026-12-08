@@ -88,6 +88,16 @@ There are a few differences which we note here:
 
  7. The Prophet model (`prophet`) only implements the linear trend, since that is what the PosteriorDB dataset uses.
 
+ 8. Stan's `lkj_corr_cholesky(eta)` prior on a 2×2 correlation matrix is equivalent to `(rho + 1) / 2 ~ Beta(eta, eta)` on its correlation `rho`, and Wren uses the latter (in `dogs_nonhierarchical` and `sat-hier_2pl`).
+    The rating scale and partial credit item-response models (`grsm_latent_reg_irt` and `gpcm_latent_reg_irt`) also observe their responses as `Categorical`, in the same way as the LDA models.
+
+ 9. In the soil incubation model (`soil_incubation`), Stan solves the two-pool ODE numerically with `integrate_ode_rk45`.
+    The ODE is linear with constant coefficients, so Wren uses its exact closed-form solution instead.
+
+10. In the Imperial COVID-19 models (`covid19imperial_v2` and `covid19imperial_v3`), `mu` is constrained to be positive and has a `normal(3.28, kappa)` prior in Stan.
+    Stan doesn't normalise this prior for the truncation at zero, but Wren's `HalfNormal(3.28, kappa)` does, so the log-densities differ by `M * log(Φ(3.28 / kappa))`.
+    This depends on `kappa`, but is tiny unless `kappa` is large (it is smaller than `1e-9` for `kappa < 0.5`).
+
 ## Docstrings
 
 ```@docs; canonical=false

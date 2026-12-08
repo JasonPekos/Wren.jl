@@ -4,11 +4,14 @@ using WrenCore: WrenCore
 
 include("models/ark.jl")
 include("models/arma.jl")
+include("models/blr.jl")
 include("models/bones.jl")
 include("models/butterfly.jl")
 include("models/capture.jl")
+include("models/covid.jl")
 include("models/diamonds.jl")
 include("models/dogs.jl")
+include("models/dugongs.jl")
 include("models/earnings.jl")
 include("models/eight_schools.jl")
 include("models/election88.jl")
@@ -18,12 +21,14 @@ include("models/glm_poisson.jl")
 include("models/glmm1.jl")
 include("models/glmm_poisson.jl")
 include("models/gp_regr.jl")
+include("models/iohmm_reg.jl")
 include("models/irt.jl")
 include("models/kidscore.jl")
 include("models/kilpisjarvi.jl")
 include("models/lda.jl")
 include("models/logistic_rhs.jl")
 include("models/losscurve.jl")
+include("models/mcycle.jl")
 include("models/mesquite.jl")
 include("models/mh.jl")
 include("models/mixtures.jl")
@@ -36,9 +41,10 @@ include("models/prophet.jl")
 include("models/radon.jl")
 include("models/rates.jl")
 include("models/rats_model.jl")
-include("models/sblri_blr.jl")
 include("models/seeds.jl")
 include("models/sesame.jl")
+include("models/soil_carbon.jl")
+include("models/surgical.jl")
 include("models/survey.jl")
 include("models/wells.jl")
 
@@ -46,6 +52,8 @@ include("models/wells.jl")
 const MODELS = Dict(
     "arK-arK" => ArK.model,
     "arma-arma11" => ARMA.model,
+    "sblrc-blr" => BLR.sblrc,
+    "sblri-blr" => BLR.sblri,
     "bones_data-bones_model" => Bones.model,
     "butterfly-multi_occupancy" => Butterfly.model,
     "M0_data-M0_model" => Capture.m0,
@@ -53,10 +61,16 @@ const MODELS = Dict(
     "Mt_data-Mt_model" => Capture.mt,
     "Mth_data-Mth_model" => Capture.mth,
     "Mtbh_data-Mtbh_model" => Capture.mtbh,
+    "ecdc0401-covid19imperial_v2" => CovidImperial.ecdc0401,
+    "ecdc0401-covid19imperial_v3" => CovidImperial.ecdc0401,
+    "ecdc0501-covid19imperial_v2" => CovidImperial.ecdc0501,
+    "ecdc0501-covid19imperial_v3" => CovidImperial.ecdc0501,
     "diamonds-diamonds" => Diamonds.model,
     "dogs-dogs" => Dogs.dogs,
     "dogs-dogs_hierarchical" => Dogs.dogs_hierarchical,
     "dogs-dogs_log" => Dogs.dogs_log,
+    "dogs-dogs_nonhierarchical" => Dogs.dogs_nonhierarchical,
+    "dugongs_data-dugongs_model" => Dugongs.model,
     "earnings-earn_height" => Earnings.earn_height,
     "earnings-log10earn_height" => Earnings.log10earn_height,
     "earnings-logearn_height" => Earnings.logearn_height,
@@ -72,8 +86,14 @@ const MODELS = Dict(
     "GLM_Poisson_Data-GLM_Poisson_model" => GLMPoisson.model,
     "GLMM_data-GLMM1_model" => GLMM1.model,
     "GLMM_Poisson_data-GLMM_Poisson_model" => GLMMPoisson.model,
-    "gp_pois_regr-gp_regr" => GPRegr.model,
+    "gp_pois_regr-gp_pois_regr" => GPRegr.gp_pois_regr,
+    "gp_pois_regr-gp_regr" => GPRegr.gp_regr,
+    "iohmm_reg_simulated-iohmm_reg" => IOHMMReg.model,
     "irt_2pl-irt_2pl" => IRT.irt_2pl,
+    "sat-hier_2pl" => IRT.sat,
+    "fims_Aus_Jpn_irt-2pl_latent_reg_irt" => IRT.fims,
+    "science_irt-grsm_latent_reg_irt" => IRT.science,
+    "timssAusTwn_irt-gpcm_latent_reg_irt" => IRT.timss,
     "lsat_data-lsat_model" => IRT.lsat,
     "kidiq-kidscore_interaction" => Kidscore.interaction,
     "kidiq-kidscore_momhs" => Kidscore.momhs,
@@ -93,6 +113,8 @@ const MODELS = Dict(
     "ovarian-logistic_regression_rhs" => LogisticRHS.ovarian,
     "prostate-logistic_regression_rhs" => LogisticRHS.prostate,
     "loss_curves-losscurve_sislob" => LossCurve.model,
+    "mcycle_gp-accel_gp" => Mcycle.gp,
+    "mcycle_splines-accel_splines" => Mcycle.splines,
     "mesquite-logmesquite" => Mesquite.logmesquite,
     "mesquite-logmesquite_logva" => Mesquite.logmesquite_logva,
     "mesquite-logmesquite_logvas" => Mesquite.logmesquite_logvas,
@@ -163,11 +185,12 @@ const MODELS = Dict(
     "Rate_4_data-Rate_4_model" => Rates.rate4,
     "Rate_5_data-Rate_5_model" => Rates.rate5,
     "rats_data-rats_model" => RatsModel.model,
-    "sblri-blr" => SblriBLR.model,
     "seeds_data-seeds_centered_model" => Seeds.seeds_centered,
     "seeds_data-seeds_model" => Seeds.seeds,
     "seeds_data-seeds_stanified_model" => Seeds.seeds_stanified,
     "sesame_data-sesame_one_pred_a" => Sesame.model,
+    "soil_carbon-soil_incubation" => SoilCarbon.model,
+    "surgical_data-surgical_model" => Surgical.model,
     "Survey_data-Survey_model" => Survey.model,
     "wells_data-wells_daae_c_model" => Wells.daae_c_model,
     "wells_data-wells_dae_c_model" => Wells.dae_c_model,
