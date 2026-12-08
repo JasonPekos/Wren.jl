@@ -1,8 +1,5 @@
-# PosteriorDB: dogs-dogs, dogs-dogs_hierarchical, dogs-dogs_log and
-# dogs-dogs_nonhierarchical. All four use the same dataset: `y[j, t]` is 1 if dog `j` was
-# shocked on trial `t`.
-# Deviations: dogs_nonhierarchical's `lkj_corr_cholesky(2)` prior on a 2×2 correlation
-# matrix is written as the equivalent `Beta(2, 2)` prior on `(rho + 1) / 2`.
+# PosteriorDB: dogs-dogs, dogs-dogs_hierarchical and dogs-dogs_log. All three use the same
+# dataset: `y[j, t]` is 1 if dog `j` was shocked on trial `t`.
 module Dogs
 
 using PosteriorDB
@@ -56,38 +53,14 @@ end
     return nothing
 end
 
-@wren function dogs_nonhierarchical_model(y, dog, prev_shock, prev_avoid, J)
-    @iid mu_logit_ab ~ WD.Logistic(0.0, 1.0) size=2
-    @iid sigma_logit_ab ~ WD.HalfNormal(0.0, 1.0) size=2
-    rho_unit ~ WD.Beta(2.0, 2.0)
-    @iid z ~ WD.Normal(0.0, 1.0) size=(J, 2)
-    @track rho = 2 * rho_unit - 1
-    # diag_pre_multiply(sigma_logit_ab, L_logit_ab)
-    L_Sigma = [
-        sigma_logit_ab[1] zero(rho)
-        sigma_logit_ab[2]*rho sigma_logit_ab[2]*sqrt(1 - rho^2)
-    ]
-    @track logit_ab = mu_logit_ab' .+ z * L_Sigma
-    @track a = logistic.(logit_ab[:, 1])
-    @track b = logistic.(logit_ab[:, 2])
-    p = a[dog] .^ prev_shock .* b[dog] .^ prev_avoid
-    @batch for i in eachindex(y)
-        @observe y[i] ~ WD.Bernoulli(p[i])
-    end
-    return nothing
-end
-
-const dogs, dogs_hierarchical, dogs_log, dogs_nonhierarchical = let
+const dogs, dogs_hierarchical, dogs_log = let
     y = data["y"]
     prev_shock, prev_avoid = history(y)
-    J = size(y, 1)
-    dog = [j for j in 1:J, _ in axes(y, 2)]
-    y, dog, prev_shock, prev_avoid = vec(y), vec(dog), vec(prev_shock), vec(prev_avoid)
+    y, prev_shock, prev_avoid = vec(y), vec(prev_shock), vec(prev_avoid)
     (
         dogs_model(y, prev_avoid, prev_shock),
         dogs_hierarchical_model(y, prev_shock, prev_avoid),
         dogs_log_model(y, prev_avoid, prev_shock),
-        dogs_nonhierarchical_model(y, dog, prev_shock, prev_avoid, J),
     )
 end
 

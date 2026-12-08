@@ -15,7 +15,6 @@ include("models/glm_poisson.jl")
 include("models/glmm1.jl")
 include("models/glmm_poisson.jl")
 include("models/gp_regr.jl")
-include("models/iohmm_reg.jl")
 include("models/irt.jl")
 include("models/kidscore.jl")
 include("models/kilpisjarvi.jl")
@@ -46,7 +45,6 @@ const MODELS = Dict(
     "dogs-dogs" => Dogs.dogs,
     "dogs-dogs_hierarchical" => Dogs.dogs_hierarchical,
     "dogs-dogs_log" => Dogs.dogs_log,
-    "dogs-dogs_nonhierarchical" => Dogs.dogs_nonhierarchical,
     "earnings-earn_height" => Earnings.earn_height,
     "earnings-log10earn_height" => Earnings.log10earn_height,
     "earnings-logearn_height" => Earnings.logearn_height,
@@ -62,12 +60,7 @@ const MODELS = Dict(
     "GLMM_data-GLMM1_model" => GLMM1.model,
     "GLMM_Poisson_data-GLMM_Poisson_model" => GLMMPoisson.model,
     "gp_pois_regr-gp_regr" => GPRegr.model,
-    "iohmm_reg_simulated-iohmm_reg" => IOHMMReg.model,
     "irt_2pl-irt_2pl" => IRT.irt_2pl,
-    "sat-hier_2pl" => IRT.sat,
-    "fims_Aus_Jpn_irt-2pl_latent_reg_irt" => IRT.fims,
-    "science_irt-grsm_latent_reg_irt" => IRT.science,
-    "timssAusTwn_irt-gpcm_latent_reg_irt" => IRT.timss,
     "lsat_data-lsat_model" => IRT.lsat,
     "kidiq-kidscore_interaction" => Kidscore.interaction,
     "kidiq-kidscore_momhs" => Kidscore.momhs,

@@ -1,6 +1,6 @@
 # 0.2.8
 
-Implement 23 more PosteriorDB models: capture-recapture, dogs, item-response, hidden Markov, occupancy and neural-network models, among others. (#198)
+Implement 17 more PosteriorDB models: capture-recapture, dogs, item-response, occupancy and neural-network models, among others. (#198)
 
 # 0.2.7
 

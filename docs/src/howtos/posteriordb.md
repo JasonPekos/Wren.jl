@@ -82,8 +82,9 @@ There are a few differences which we note here:
     Wren uses a more 'idiomatic' approach where each observation is a `Categorical`, which is also a lot faster.
     The log-density is the same.
 
- 6. Stan's `lkj_corr_cholesky(eta)` prior on a 2×2 correlation matrix is equivalent to `(rho + 1) / 2 ~ Beta(eta, eta)` on its correlation `rho`, and Wren uses the latter (in `dogs_nonhierarchical` and `sat-hier_2pl`).
-    Several item-response models (`bones`, and the rating scale and partial credit models) are also written with `Categorical` observations, in the same way as the LDA models.
+ 6. In the `bones` model, Stan adds the log-probability of each grade to the target manually.
+    Wren observes each grade as a `Categorical` instead, in the same way as the LDA models.
+    The log-density is the same.
 
 ## Docstrings
 
