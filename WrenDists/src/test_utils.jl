@@ -40,6 +40,37 @@ end
 Plaice.to_vec_for_logjac_test(::WrenDists.Dirichlet) = x -> x[1:(end-1)]
 Plaice.from_vec_for_logjac_test(::WrenDists.Dirichlet) = y -> vcat(y, 1 - sum(y))
 
+# LKJCholesky: unit-norm rows fix the diagonal, so the logjac tests use only the strictly
+# triangular entries, which have the same length as the unconstrained vector.
+Plaice.is_continuous(::WrenDists.CholeskyDist) = true
+Plaice.can_test_in_support(::WrenDists.LKJCholesky, x) = true
+function Plaice.test_in_support(d::WrenDists.LKJCholesky, x)
+    @test WrenDists.insupport(d, x)
+end
+function _strict_cholesky_indices(d::WrenDists.LKJCholesky)
+    return [(i, j) for (i, j) in _cholesky_indices(d.d, d.uplo) if i != j]
+end
+function Plaice.to_vec_for_logjac_test(d::WrenDists.LKJCholesky)
+    indices = _strict_cholesky_indices(d)
+    return x -> [x.factors[i, j] for (i, j) in indices]
+end
+function Plaice.from_vec_for_logjac_test(d::WrenDists.LKJCholesky)
+    indices = _strict_cholesky_indices(d)
+    n = d.d
+    return v -> begin
+        F = zeros(eltype(v), n, n)
+        for (k, (i, j)) in enumerate(indices)
+            F[i, j] = v[k]
+        end
+        # Row i of L is column i of U; the diagonal entry is still zero here.
+        for i in 1:n
+            normsq = d.uplo == 'L' ? sum(abs2, F[i, :]) : sum(abs2, F[:, i])
+            F[i, i] = sqrt(one(eltype(v)) - normsq)
+        end
+        Cholesky(F, d.uplo, 0)
+    end
+end
+
 # Independent / IID
 Plaice.is_continuous(d::WrenDists.IID) = Plaice.is_continuous(WrenDists._dist(d))
 Plaice.is_continuous(d::WrenDists.Independent) = all(Plaice.is_continuous, d.components)

@@ -4,7 +4,7 @@ using DensityInterface: DensityInterface, logdensityof
 using EnzymeCore: EnzymeCore, EnzymeRules, Annotation, Const
 using IrrationalConstants: invsqrt2, log2π, logπ, logtwo, sqrt2, sqrtπ
 using LogExpFunctions: log1mexp, log1pexp, log1psq, logistic, xlogy, xlog1py
-using LinearAlgebra: Diagonal, LowerTriangular, UniformScaling, diag
+using LinearAlgebra: Cholesky, Diagonal, LowerTriangular, UniformScaling, diag
 using Random: Random, AbstractRNG
 using ReactantCore: within_compile
 using SpecialFunctions: erfc, erfcinv, erfcx, gamma_inc, logbeta, logerfc, loggamma, digamma
@@ -22,6 +22,8 @@ abstract type PositiveUnivariateDist <: UnivariateDist end
 abstract type DiscreteUnivariateDist <: UnivariateDist end
 abstract type MultivariateDist <: WrenDist end
 abstract type DiscreteMultivariateDist <: MultivariateDist end
+# Values are `LinearAlgebra.Cholesky` factorisations, not arrays.
+abstract type CholeskyDist <: WrenDist end
 
 # Independent products (needs abstract types above)
 include("independent.jl")
@@ -69,6 +71,10 @@ include("multivariate/multinomial.jl")
 # Plaice interface for multivariate distributions
 include("multivariate/plaice.jl")
 
+# Cholesky factors
+include("cholesky/lkjcholesky.jl")
+include("cholesky/plaice.jl")
+
 include("test_utils.jl")
 
 export logdensityof
@@ -90,6 +96,7 @@ export Bernoulli,
     HalfTDist,
     InverseGamma,
     Laplace,
+    LKJCholesky,
     Logistic,
     LogNormal,
     Multinomial,

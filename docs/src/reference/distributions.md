@@ -64,3 +64,9 @@ WrenDists.MvNormalScale
 WrenDists.Dirichlet
 WrenDists.Multinomial
 ```
+
+## Cholesky factors
+
+```@docs
+WrenDists.LKJCholesky
+```

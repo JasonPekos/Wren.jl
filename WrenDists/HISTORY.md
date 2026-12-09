@@ -1,3 +1,7 @@
+# 0.1.7
+
+Add `LKJCholesky`, the LKJ distribution over Cholesky factors of correlation matrices.
+
 # 0.1.6
 
 Speed up `logdensityof` for scalar `Categorical`, which now indexes the probability vector directly instead of scanning every category. (#404, #427)

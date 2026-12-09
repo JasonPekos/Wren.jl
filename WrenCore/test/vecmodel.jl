@@ -60,6 +60,7 @@ end
             MvNormal(zeros(3), I),
             iid(WrenDists.Dirichlet([1.0, 2.0, 3.0]), (2, 2)),
             LKJCholesky(3, 0.5),
+            WrenDists.LKJCholesky(3, 0.5, 'U'),
         )
             @wren function f(d)
                 x ~ d
