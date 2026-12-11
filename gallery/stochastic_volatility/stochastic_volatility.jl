@@ -1,7 +1,7 @@
 # NumPyro: https://github.com/pyro-ppl/numpyro/blob/master/examples/stochastic_volatility.py
-# `stochastic_volatility` follows NumPyro: the log volatility is a random walk, sampled
-# directly. `stochastic_volatility_ncp` is the non-centred parameterisation of the same model,
-# where the log volatility is the cumulative sum of iid steps.
+# `stochastic_volatility_centered` follows NumPyro: the log volatility is a random walk,
+# sampled directly. `stochastic_volatility_noncentered` is the same model with the log
+# volatility written as the cumulative sum of iid steps.
 module StochasticVolatility
 
 using WrenCore: @wren
@@ -13,7 +13,7 @@ const data = let
     Dict("returns" => [parse(Float64, split(row, ',')[3]) for row in rows])
 end
 
-@wren function stochastic_volatility(returns)
+@wren function stochastic_volatility_centered(returns)
     sigma ~ WD.Exponential(0.02)
     nu ~ WD.Exponential(10.0)
     log_volatility = zeros(length(returns))
@@ -28,7 +28,7 @@ end
     return nothing
 end
 
-@wren function stochastic_volatility_ncp(returns)
+@wren function stochastic_volatility_noncentered(returns)
     sigma ~ WD.Exponential(0.02)
     nu ~ WD.Exponential(10.0)
     @iid steps ~ WD.Normal(0.0, 1.0) size=length(returns)
@@ -39,7 +39,7 @@ end
     return nothing
 end
 
-const model = stochastic_volatility(data["returns"])
-const model_ncp = stochastic_volatility_ncp(data["returns"])
+const centered = stochastic_volatility_centered(data["returns"])
+const noncentered = stochastic_volatility_noncentered(data["returns"])
 
 end
