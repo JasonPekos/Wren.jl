@@ -13,27 +13,27 @@ const data = let
 end
 
 @wren function stochastic_volatility_centered(returns)
-    sigma ~ WD.Exponential(0.02)
-    nu ~ WD.Exponential(10.0)
+    sigma ~ Exponential(0.02)
+    nu ~ Exponential(10.0)
     log_volatility = zeros(length(returns))
-    log_volatility[1] ~ WD.Normal(0.0, sigma)
+    log_volatility[1] ~ Normal(0.0, sigma)
     for t in 2:length(returns)
-        log_volatility[t] ~ WD.Normal(log_volatility[t-1], sigma)
+        log_volatility[t] ~ Normal(log_volatility[t-1], sigma)
     end
     volatility = exp.(log_volatility)
     @batch for t in eachindex(returns)
-        @observe returns[t] ~ WD.TDist(nu, 0.0, volatility[t])
+        @observe returns[t] ~ TDist(nu, 0.0, volatility[t])
     end
     return nothing
 end
 
 @wren function stochastic_volatility_noncentered(returns)
-    sigma ~ WD.Exponential(0.02)
-    nu ~ WD.Exponential(10.0)
-    @iid steps ~ WD.Normal(0.0, 1.0) size=length(returns)
+    sigma ~ Exponential(0.02)
+    nu ~ Exponential(10.0)
+    @iid steps ~ Normal(0.0, 1.0) size=length(returns)
     volatility = exp.(cumsum(sigma .* steps))
     @batch for t in eachindex(returns)
-        @observe returns[t] ~ WD.TDist(nu, 0.0, volatility[t])
+        @observe returns[t] ~ TDist(nu, 0.0, volatility[t])
     end
     return nothing
 end
