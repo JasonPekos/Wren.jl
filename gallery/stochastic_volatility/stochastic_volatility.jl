@@ -4,8 +4,7 @@
 # volatility written as the cumulative sum of iid steps.
 module StochasticVolatility
 
-using WrenCore: @wren
-using WrenDists: WrenDists as WD
+using WrenCore, WrenDists
 
 # Daily S&P 500 returns in percent, from https://github.com/pyro-ppl/datasets
 const data = let
